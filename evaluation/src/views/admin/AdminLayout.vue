@@ -147,7 +147,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKey))
 
     <div class="flex min-w-0 flex-col">
       <!-- demo data banner -->
-      <div v-if="api.demo" class="flex items-center justify-center gap-2 bg-momo px-4 py-1.5 text-center text-xs font-medium text-ink">
+      <div v-if="api.demo" class="flex items-center justify-center gap-2 bg-ink px-4 py-1.5 text-center text-xs font-medium text-white">
         <span><strong class="font-semibold">Mode démo</strong><span class="hidden sm:inline"> · données d’exemple stockées dans ce navigateur</span></span>
         <button class="font-semibold underline underline-offset-2 hover:no-underline" @click="restartDemo">Réinitialiser</button>
       </div>

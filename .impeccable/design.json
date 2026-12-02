@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T12:30:00Z",
+  "title": "Design System: MoMo HR · Fintech HR Day",
+  "extensions": {
+    "colorMeta": {
+      "momo-yellow": { "role": "primary", "displayName": "Jaune MoMo", "tonalRamp": ["#4d3d00", "#7a6100", "#a88500", "#d6aa00", "#ffcc00", "#ffd94d", "#ffe999", "#fff7e0"] },
+      "navy": { "role": "secondary", "displayName": "Bleu MoMo", "tonalRamp": ["#04183a", "#072659", "#0a3a85", "#2f5aa3", "#5a7fbd", "#8aa6d4", "#bccdea", "#eef3fb"] },
+      "ground": { "role": "neutral", "displayName": "Gris froid console" },
+      "ink": { "role": "neutral", "displayName": "Encre" },
+      "stage-petrol": { "role": "neutral", "displayName": "Scène bleu pétrole" }
+    },
+    "typographyMeta": {
+      "console-title": { "displayName": "Titre de page", "purpose": "Titre de chaque page RH ; sur l'accueil, le titre du sondage." },
+      "console-figure": { "displayName": "Chiffre clé", "purpose": "Chiffres clés et valeur du moment du graphique." },
+      "brand": { "displayName": "Marque", "purpose": "« MoMo HR » à côté de l'icône MoMo." },
+      "stage-display": { "displayName": "Titre de scène", "purpose": "Titres jaunes de la page de vote uniquement." }
+    },
+    "shadows": [
+      { "name": "float", "value": "0 16px 40px -12px rgb(13 27 42 / 0.25)", "purpose": "Liste de recherche et couches flottantes." },
+      { "name": "toast", "value": "0 12px 32px -10px rgb(13 27 42 / 0.5)", "purpose": "Toasts." },
+      { "name": "button-inset", "value": "inset 0 -1px 0 rgb(0 0 0 / 0.12)", "purpose": "Liseré bas du bouton jaune." }
+    ],
+    "motion": [
+      { "name": "ease-out-expo", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Tiroir, barres, transitions d'étape du vote ; désactivé en reduced-motion." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Action principale de la zone, une seule en jaune.",
+      "html": "<button class=\"ds-btn-primary\">Copier le lien</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border:0;border-radius:8px;background:#ffcc00;color:#0d1b2a;font:500 14px 'Inter Variable',system-ui,sans-serif;box-shadow:inset 0 -1px 0 rgb(0 0 0/.12);cursor:pointer;transition:background .15s}.ds-btn-primary:hover{background:#f5c400}.ds-btn-primary:focus-visible{outline:3px solid #0a3a85;outline-offset:2px}"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Actions secondaires (Exporter, Modifier, Clôturer).",
+      "html": "<button class=\"ds-btn-quiet\">Exporter</button>",
+      "css": ".ds-btn-quiet{display:inline-flex;align-items:center;height:36px;padding:0 14px;border:1px solid #d4d9e0;border-radius:8px;background:#fff;color:#0d1b2a;font:500 14px 'Inter Variable',system-ui,sans-serif;cursor:pointer}.ds-btn-quiet:hover{background:#f8f9fb}.ds-btn-quiet:focus-visible{outline:3px solid #0a3a85;outline-offset:2px}"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Champ texte de la console.",
+      "html": "<input class=\"ds-field\" placeholder=\"Nom, email ou service\">",
+      "css": ".ds-field{height:36px;width:260px;padding:0 12px;border:1px solid #d4d9e0;border-radius:8px;background:#fff;color:#0d1b2a;font:400 14px 'Inter Variable',system-ui,sans-serif}.ds-field::placeholder{color:#5d6877}.ds-field:focus{outline:none;border-color:#0a3a85;box-shadow:0 0 0 3px rgb(10 58 133/.15)}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Conteneur de la console : bordure 1px, sans ombre.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-label\">Participation</div><div class=\"ds-card-figure\">58 %</div></div>",
+      "css": ".ds-card{width:220px;padding:20px;border:1px solid #e3e6eb;border-radius:12px;background:#fff;font-family:'Inter Variable',system-ui,sans-serif}.ds-card-label{font-size:13px;font-weight:500;color:#5d6877}.ds-card-figure{margin-top:10px;font-size:28px;font-weight:600;letter-spacing:-.02em;color:#0d1b2a;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Status Pill",
+      "kind": "chip",
+      "refersTo": "status-pill",
+      "description": "Statut d'un sondage avec point d'état.",
+      "html": "<span class=\"ds-pill\"><span class=\"ds-dot\"></span>Ouvert</span>",
+      "css": ".ds-pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border:1px solid #e3e6eb;border-radius:9999px;background:#fff;color:#0d1b2a;font:500 12px 'Inter Variable',system-ui,sans-serif}.ds-dot{width:6px;height:6px;border-radius:50%;background:#1fa463}"
+    },
+    {
+      "name": "Nav Item",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Élément de menu latéral ; actif en wash + navy.",
+      "html": "<a class=\"ds-nav ds-nav-active\" href=\"#\">Accueil</a><a class=\"ds-nav\" href=\"#\">Classement</a>",
+      "css": ".ds-nav{display:flex;align-items:center;height:32px;width:200px;padding:0 10px;border-radius:6px;color:#3a4654;font:500 14px 'Inter Variable',system-ui,sans-serif;text-decoration:none}.ds-nav:hover{background:#f8f9fb;color:#0d1b2a}.ds-nav-active,.ds-nav-active:hover{background:#eef3fb;color:#0a3a85}"
+    },
+    {
+      "name": "Stage Button",
+      "kind": "button",
+      "refersTo": "stage-button",
+      "description": "Bouton principal de la page de vote, sur la scène bleue.",
+      "html": "<div style=\"background:#004f70;padding:24px\"><button class=\"ds-stage-btn\">Suivant →</button></div>",
+      "css": ".ds-stage-btn{padding:14px 24px;border:0;border-radius:14px;background:#ffcc00;color:#0b2a45;font:700 16px 'Montserrat Variable',system-ui,sans-serif;box-shadow:0 8px 20px -6px rgb(0 15 40/.55);cursor:pointer}.ds-stage-btn:hover{background:#ffd633}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Le classique MoMo : une console RH calme au niveau Stripe / Linear, et une scène de vote événementielle",
+    "overview": "La console RH est le tableau de bord standard joué droit : fond gris froid, cartes blanches bordées, Inter, données en bleu MoMo, jaune réservé à l'action principale, à la marque et au premier du classement. La page de vote garde le visuel Fintech HR Day : cadre jaune, scène bleue, titres jaunes massifs.",
+    "keyCharacteristics": ["Sondage comme titre de l'accueil", "Courbe de participation avec valeur du moment", "Un seul meneur jaune", "Cartes plates bordées", "Recherche Ctrl+K"],
+    "rules": [
+      { "name": "Un seul meneur jaune", "body": "Dans la console, le jaune est limité à l'action principale, la marque et le #1.", "section": "colors" },
+      { "name": "Une teinte de données", "body": "Courbes et barres en navy ; objectif en gris pointillé.", "section": "colors" },
+      { "name": "Élévation unique", "body": "Bordure pour les cartes, ombre seulement pour les couches flottantes.", "section": "elevation" }
+    ],
+    "dos": ["Réutiliser PageHeader, .panel, .table-x, StatusPill, Avatar, StateError", "Prévoir chargement, vide et erreur sur chaque page"],
+    "donts": ["Pas de jaune décoratif dans la console", "Pas d'ombre sur les cartes", "Pas de surtitre au-dessus d'un titre"]
+  }
+}

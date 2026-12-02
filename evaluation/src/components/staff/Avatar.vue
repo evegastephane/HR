@@ -6,7 +6,7 @@ const props = withDefaults(defineProps<{ name: string; size?: 'sm' | 'md' | 'lg'
 // four brand-derived tints, picked from the name so a person keeps their colour everywhere
 const TINTS = [
   'bg-[#e8eef9] text-[#0a3a85]',
-  'bg-[#fff3c4] text-[#5c4600]',
+  'bg-[#e9edf2] text-[#22405f]',
   'bg-[#e3f0f4] text-[#00466b]',
   'bg-[#eef0f3] text-[#3a4654]',
 ]

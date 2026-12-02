@@ -80,15 +80,27 @@ function copyEmails() {
 function exportMissing() {
   downloadCsv('pas-encore-vote.csv', [['Nom', 'Email', 'Service'], ...missing.value.map(e => [e.name, e.email, e.department ?? ''])])
 }
-const todayLabel = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase())
 </script>
 
 <template>
   <div>
-    <PageHeader title="Vue d’ensemble" :description="todayLabel">
-      <select v-if="data.surveys.length > 1" v-model="surveyId" class="field w-auto max-w-[16rem]" aria-label="Sondage affiché">
+    <!-- the survey itself is the page title -->
+    <PageHeader :title="survey ? survey.title : 'Vue d’ensemble'">
+      <template #description>
+        <span v-if="survey" class="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+          <StatusPill :status="status" />
+          <span class="inline-flex items-center gap-1.5"><Icon name="calendar" :size="14" />{{ fmtDate(start) }} – {{ end ? fmtDate(end) : 'sans date de fin' }}</span>
+          <span v-if="countdown" class="font-medium text-ink">{{ countdown }}</span>
+        </span>
+      </template>
+      <select v-if="data.surveys.length > 1" v-model="surveyId" class="field w-auto max-w-[14rem]" aria-label="Sondage affiché">
         <option v-for="s in data.surveys" :key="s.id" :value="s.id">{{ s.title }}</option>
       </select>
+      <div v-if="survey && status !== 'closed'" class="flex w-full gap-2 sm:w-auto">
+        <input :value="voteLink(survey.id)" readonly aria-label="Lien de vote" class="field min-w-0 flex-1 bg-subtle text-[0.8125rem] text-muted sm:w-56 sm:flex-none"
+               @focus="($event.target as HTMLInputElement).select()" />
+        <button class="btn-primary" @click="copyLink"><Icon name="copy" :size="15" />Copier le lien</button>
+      </div>
     </PageHeader>
 
     <StateError v-if="error" class="mt-6" :message="error" @retry="reload" />
@@ -105,27 +117,8 @@ const todayLabel = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day
     </section>
 
     <template v-else>
-      <!-- survey strip -->
-      <section class="panel mt-6 flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-center">
-        <div class="min-w-0 flex-1">
-          <div class="flex flex-wrap items-center gap-2.5">
-            <RouterLink :to="`/admin/sondages/${survey.id}`" class="truncate text-base font-semibold tracking-[-0.01em] hover:text-navy">{{ survey.title }}</RouterLink>
-            <StatusPill :status="status" />
-          </div>
-          <p class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem] text-muted">
-            <span class="inline-flex items-center gap-1.5"><Icon name="calendar" :size="14" />{{ fmtDate(start) }} → {{ end ? fmtDate(end) : 'sans date de fin' }}</span>
-            <span v-if="countdown" class="font-medium text-ink">{{ countdown }}</span>
-          </p>
-        </div>
-        <div v-if="status !== 'closed'" class="flex min-w-0 items-center gap-2 lg:w-[26rem]">
-          <input :value="voteLink(survey.id)" readonly aria-label="Lien de vote" class="field min-w-0 flex-1 bg-subtle text-[0.8125rem] text-muted"
-                 @focus="($event.target as HTMLInputElement).select()" />
-          <button class="btn-primary" @click="copyLink"><Icon name="copy" :size="15" />Copier</button>
-        </div>
-      </section>
-
       <!-- key figures -->
-      <section class="mt-4 grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Chiffres clés">
+      <section class="mt-6 grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Chiffres clés">
         <article class="panel p-4 sm:p-5">
           <h2 class="text-[0.8125rem] font-medium text-muted">Votes reçus</h2>
           <p class="num mt-2.5 text-[1.75rem] font-semibold leading-none tracking-[-0.02em]">{{ votes.length }}</p>
@@ -153,14 +146,17 @@ const todayLabel = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day
 
       <!-- participation over time -->
       <section class="panel mt-4 p-4 sm:p-6">
-        <div class="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 class="h-sec">Participation dans le temps</h2>
+        <div class="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 class="h-sec">Participation dans le temps</h2>
+            <p class="num mt-1 text-2xl font-semibold tracking-[-0.02em]">{{ votes.length }} vote{{ votes.length > 1 ? 's' : '' }}<span class="text-base font-medium text-muted"> · {{ rate }}&nbsp;% des employés</span></p>
+          </div>
           <p class="flex items-center gap-4 text-xs text-muted" aria-hidden="true">
             <span class="inline-flex items-center gap-1.5"><span class="h-0.5 w-4 rounded-full bg-navy" />Votes cumulés</span>
             <span class="inline-flex items-center gap-1.5"><span class="w-4 border-t border-dashed border-[#a3abb6]" />Objectif</span>
           </p>
         </div>
-        <ParticipationChart class="mt-8" :votes="votes.map(v => v.created_at)" :start="start" :end="end" :total="voters.length" />
+        <ParticipationChart class="mt-6" :votes="votes.map(v => v.created_at)" :start="start" :end="end" :total="voters.length" />
       </section>
 
       <!-- ranking + criteria -->
@@ -198,12 +194,12 @@ const todayLabel = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day
           <ul v-if="criteria.length" class="space-y-3.5 px-5 py-4">
             <li v-for="x in criteria" :key="x.c.id">
               <div class="flex items-baseline justify-between gap-3 text-sm">
-                <span class="truncate font-medium">{{ x.c.label }}</span>
+                <span class="truncate" :class="x.n && x.avg === bestCrit ? 'font-semibold' : 'font-medium'">{{ x.c.label }}</span>
                 <span class="num shrink-0 font-semibold">{{ x.n ? fmt(x.avg) : '—' }}</span>
               </div>
               <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-line" aria-hidden="true">
-                <div class="h-full rounded-full transition-[width] duration-700 ease-out-expo"
-                     :class="x.n && x.avg === bestCrit ? 'bg-momo' : 'bg-navy'" :style="{ width: (x.avg / 5) * 100 + '%' }" />
+                <div class="h-full rounded-full bg-navy transition-[width] duration-700 ease-out-expo"
+                     :style="{ width: (x.avg / 5) * 100 + '%' }" />
               </div>
             </li>
           </ul>

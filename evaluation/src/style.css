@@ -68,6 +68,7 @@
     line-height: 1.45;
   }
   .staff svg.icon { stroke-width: 1.75; }
+  .staff * { scrollbar-color: #c3c9d2 transparent; }
 }
 
 @layer components {

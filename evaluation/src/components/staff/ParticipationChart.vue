@@ -65,11 +65,11 @@ const label = computed(() =>
 <template>
   <div class="relative pl-8" role="img" :aria-label="label">
     <!-- y axis -->
-    <div class="pointer-events-none absolute inset-y-0 left-0 w-7" aria-hidden="true">
+    <div class="pointer-events-none absolute left-0 top-0 h-56 w-7 xl:h-48" aria-hidden="true">
       <span v-for="v in yTicks" :key="v" class="num absolute right-1 -translate-y-1/2 text-[0.6875rem] text-muted" :style="{ top: pctY(v) }">{{ v }}</span>
     </div>
 
-    <div class="relative h-56" @pointermove="onMove" @pointerleave="hoverT = null">
+    <div class="relative h-56 xl:h-48" @pointermove="onMove" @pointerleave="hoverT = null">
       <svg :viewBox="`0 0 ${W} ${H}`" preserveAspectRatio="none" class="absolute inset-0 size-full overflow-visible" aria-hidden="true">
         <defs>
           <linearGradient id="pc-fill" x1="0" x2="0" y1="0" y2="1">
@@ -77,7 +77,7 @@ const label = computed(() =>
             <stop offset="1" stop-color="#0a3a85" stop-opacity="0" />
           </linearGradient>
         </defs>
-        <line v-for="v in yTicks" :key="v" x1="0" :x2="W" :y1="y(v)" :y2="y(v)" stroke="#e3e6eb" vector-effect="non-scaling-stroke"
+        <line v-for="v in yTicks" :key="v" x1="0" :x2="W" :y1="y(v)" :y2="y(v)" :stroke="v === total ? '#a3abb6' : '#e3e6eb'" vector-effect="non-scaling-stroke"
               :stroke-dasharray="v === total ? '4 4' : undefined" />
         <path :d="areaPath" fill="url(#pc-fill)" />
         <path :d="linePath" fill="none" stroke="#0a3a85" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
@@ -94,7 +94,7 @@ const label = computed(() =>
       </div>
 
       <!-- current value -->
-      <span v-if="count" class="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-navy bg-momo"
+      <span v-if="count" class="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-navy ring-1 ring-navy"
             :style="{ left: pct(tStop), top: pctY(count) }" />
 
       <p v-if="!count" class="absolute inset-0 grid place-items-center text-sm text-muted">Pas encore de vote</p>
