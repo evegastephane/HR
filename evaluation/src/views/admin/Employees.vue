@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import Papa from 'papaparse'
+import { readSheet } from 'read-excel-file/browser'
 import { computed, ref } from 'vue'
 import { api, fmt, ranking } from '../../lib/api'
 import { attempt, toast } from '../../lib/toast'
@@ -68,9 +69,22 @@ function parse(text: string) {
   if (!rows.length) return toast('Aucune ligne trouvée. La 1re ligne doit contenir les colonnes « Nom » et « Email ».', 'bad')
   preview.value = rows
 }
-function onFile(e: Event) {
+async function onFile(e: Event) {
   const file = (e.target as HTMLInputElement).files?.[0]
-  if (file) file.text().then(parse)
+  if (file && /\.xlsx$/i.test(file.name)) {
+    // Excel: first sheet, first row = column titles
+    try {
+      const sheet = await readSheet(file)
+      const [head = [], ...body] = sheet.map(row => row.map(c => (c == null ? '' : String(c))))
+      const rows = normalise(body.map(cells => Object.fromEntries(head.map((h, i) => [h, cells[i] ?? '']))))
+      if (!rows.length) toast('Aucune ligne trouvée. La 1re ligne doit contenir les colonnes « Nom » et « Email ».', 'bad')
+      else preview.value = rows
+    } catch {
+      toast('Fichier Excel illisible. Enregistrez-le en .xlsx ou en CSV UTF-8 et réessayez.', 'bad')
+    }
+  } else if (file && /\.xls$/i.test(file.name)) {
+    toast('Ancien format .xls non pris en charge : enregistrez le fichier en .xlsx ou en CSV.', 'bad')
+  } else if (file) file.text().then(parse)
   ;(e.target as HTMLInputElement).value = ''
 }
 async function fromSheet() {
@@ -152,9 +166,9 @@ async function del(id: string, name: string) {
         <div v-if="!preview" class="grid gap-4 md:grid-cols-2">
           <label class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[#c9d0d9] px-4 py-7 text-center transition hover:border-navy/50 hover:bg-subtle">
             <Icon name="upload" :size="22" class="text-navy" />
-            <span class="font-medium">Choisir un fichier CSV</span>
-            <span class="text-xs text-muted">Excel / Sheets → Fichier → Télécharger → CSV</span>
-            <input type="file" accept=".csv,text/csv" class="sr-only" @change="onFile" />
+            <span class="font-medium">Choisir un fichier Excel ou CSV</span>
+            <span class="text-xs text-muted">.xlsx ou .csv · colonnes Nom, Email, Service</span>
+            <input type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="sr-only" @change="onFile" />
           </label>
           <form class="flex flex-col justify-center gap-2 rounded-xl border border-line bg-subtle p-4" @submit.prevent="fromSheet">
             <label class="text-[0.8125rem] font-medium" for="sheet">Lien Google Sheets</label>
@@ -164,6 +178,9 @@ async function del(id: string, name: string) {
           </form>
           <p class="text-xs leading-relaxed text-muted md:col-span-2">
             Colonnes reconnues&nbsp;: <strong>Nom</strong> (ou Prénom + Nom), <strong>Email</strong>, et facultativement <strong>Service</strong>.
+            Modèle à remplir&nbsp;: <a href="/modele-employes.xlsx" download class="font-medium text-navy underline underline-offset-2">Excel</a>
+            ou <a href="/modele-employes.csv" download class="font-medium text-navy underline underline-offset-2">CSV</a>
+            (le fichier .xlsx s’importe directement).
           </p>
         </div>
 
