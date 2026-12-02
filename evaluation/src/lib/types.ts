@@ -104,8 +104,14 @@ export interface Backend {
   update<T extends TableName>(table: T, key: Partial<Tables[T]>, patch: Partial<Tables[T]>): Promise<void>
   remove<T extends TableName>(table: T, key: Partial<Tables[T]>): Promise<void>
   // auth
-  sendLoginCode(email: string): Promise<void>
-  verifyLoginCode(email: string, code: string): Promise<void>
+  signIn(email: string, password: string): Promise<void>
+  /** first login: create the account's password (email confirmation link sent by Supabase) */
+  signUp(email: string, password: string): Promise<{ needsConfirmation: boolean }>
+  sendPasswordReset(email: string): Promise<void>
+  updatePassword(password: string): Promise<void>
+  /** null when the check is unavailable */
+  isStaffEmail(email: string): Promise<boolean | null>
+  onPasswordRecovery(cb: () => void): void
   sessionEmail(): Promise<string | null>
   myRole(): Promise<Role | null>
   signOut(): Promise<void>

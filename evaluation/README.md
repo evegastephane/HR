@@ -35,16 +35,10 @@ Ouvrez http://localhost:5173. Sans Supabase, l'application tourne en **mode dém
    VITE_SUPABASE_ANON_KEY=eyJ...
    ```
 
-La connexion à l'espace RH se fait par **code à usage unique (OTP)** : on saisit son email, on reçoit un code par email et on le tape dans l'application. Seuls les emails présents dans la page **Accès** voient les données.
-
-Pour que l'email contienne le code (et pas seulement un lien), dans Supabase > **Authentication** > **Emails**, modifiez les modèles **Magic Link** et **Confirm signup** pour y mettre `{{ .Token }}`, par exemple :
-
-```html
-<h2>Votre code MoMo HR</h2>
-<p>Saisissez ce code pour vous connecter :</p>
-<p style="font-size:28px;font-weight:bold;letter-spacing:6px">{{ .Token }}</p>
-<p>Il expire dans une heure. Si vous n'avez rien demandé, ignorez cet email.</p>
-```
+La connexion à l'espace RH se fait par **email + mot de passe** sur `/admin/connexion` :
+- **Première connexion** : la personne doit d'abord être ajoutée dans **Accès** par un Admin IT. Elle clique ensuite sur « Créer mon mot de passe », puis confirme son email avec le lien reçu.
+- **Mot de passe oublié** : un lien envoyé par email ouvre `/admin/mot-de-passe` pour choisir un nouveau mot de passe.
+- Dans Supabase > **Authentication** > **URL Configuration**, ajoutez `https://votre-site.vercel.app/**` dans *Redirect URLs*.
 
 Si l'erreur « permission denied for table … » apparaît, relancez la partie « Droits d'accès aux tables » de `supabase/schema.sql`.
 

@@ -69,14 +69,37 @@ export function supabaseBackend(url: string, key: string): Backend {
       fail(error)
     },
 
-    async sendLoginCode(email) {
-      // the "Magic Link" email template must contain {{ .Token }} (see README)
-      const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } })
+    async signIn(email, password) {
+      const { error } = await sb.auth.signInWithPassword({ email, password })
+      if (error) {
+        if (/confirm/i.test(error.message)) throw new Error('Confirmez d’abord votre email : ouvrez le lien reçu après la création du mot de passe.')
+        if (/invalid/i.test(error.message)) throw new Error('Email ou mot de passe incorrect.')
+        throw new Error(error.message)
+      }
+    },
+    async signUp(email, password) {
+      const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: `${location.origin}/admin` } })
+      if (error) {
+        if (/registered|exists/i.test(error.message)) throw new Error('Un compte existe déjà pour cet email : connectez-vous ou utilisez « Mot de passe oublié ».')
+        if (/password/i.test(error.message)) throw new Error('Mot de passe trop faible : au moins 8 caractères.')
+        throw new Error(error.message)
+      }
+      return { needsConfirmation: !data.session }
+    },
+    async sendPasswordReset(email) {
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/admin/mot-de-passe` })
       fail(error)
     },
-    async verifyLoginCode(email, code) {
-      const { error } = await sb.auth.verifyOtp({ email, token: code, type: 'email' })
-      if (error) throw new Error(/expired|invalid/i.test(error.message) ? 'Code incorrect ou expiré.' : error.message)
+    async updatePassword(password) {
+      const { error } = await sb.auth.updateUser({ password })
+      if (error) throw new Error(/same/i.test(error.message) ? 'Choisissez un mot de passe différent de l’ancien.' : error.message)
+    },
+    async isStaffEmail(email) {
+      const { data, error } = await sb.rpc('is_staff_email', { p_email: email })
+      return error ? null : Boolean(data)
+    },
+    onPasswordRecovery(cb) {
+      sb.auth.onAuthStateChange(event => { if (event === 'PASSWORD_RECOVERY') cb() })
     },
     async sessionEmail() {
       const { data } = await sb.auth.getSession()

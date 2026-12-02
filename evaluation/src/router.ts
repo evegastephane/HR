@@ -8,6 +8,7 @@ export const router = createRouter({
     { path: '/', component: () => import('./views/vote/VoteFlow.vue') },
     { path: '/s/:id', component: () => import('./views/vote/VoteFlow.vue'), props: true },
     { path: '/admin/connexion', component: () => import('./views/admin/Login.vue') },
+    { path: '/admin/mot-de-passe', component: () => import('./views/admin/SetPassword.vue') },
     {
       path: '/admin',
       component: () => import('./views/admin/AdminLayout.vue'),

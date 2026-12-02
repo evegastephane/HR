@@ -315,6 +315,13 @@ grant execute on function active_survey(), survey_public(uuid), check_voter(uuid
   search_employees(uuid, text, text), submit_vote(uuid, text, uuid, jsonb) to anon, authenticated;
 grant execute on function my_role() to authenticated;
 
+-- ---------- Connexion RH / IT : l'email a-t-il un accès ? ------------------
+create or replace function is_staff_email(p_email text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from staff where lower(email) = lower(trim(p_email)))
+$$;
+grant execute on function is_staff_email(text) to anon, authenticated;
+
 -- ---------- Droits d'accès aux tables -----------------------------------
 -- Les projets Supabase récents n'ouvrent plus les tables automatiquement à l'API.
 -- Les politiques RLS ci-dessus restent le vrai filtre : ces droits ne font qu'ouvrir la porte.

@@ -197,14 +197,22 @@ export function demoBackend(): Backend {
       save()
     },
 
-    async sendLoginCode() {
-      // demo: no email is sent; the code is always 123456
-    },
-    async verifyLoginCode(email, code) {
-      if (code !== '123456') throw new Error('Code incorrect ou expiré.')
+    async signIn(email, password) {
+      // demo: every staff email works with the password demo1234
+      if (password !== 'demo1234') throw new Error('Email ou mot de passe incorrect.')
       localStorage.setItem(SESSION, email.trim().toLowerCase())
       listeners.forEach(l => l())
     },
+    async signUp() {
+      return { needsConfirmation: true }
+    },
+    async sendPasswordReset() {},
+    async updatePassword() {},
+    async isStaffEmail(email) {
+      db = load()
+      return db.staff.some(s => s.email === email.trim().toLowerCase())
+    },
+    onPasswordRecovery() {},
     async sessionEmail() {
       return me()
     },
