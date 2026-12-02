@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Landing page of the "reset password" email link: Supabase opens a recovery session from the URL.
+// Password change page (kept for signed-in users; Firebase hosts its own reset page for forgotten passwords).
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api, refreshSession } from '../../lib/api'
@@ -15,7 +15,6 @@ const error = ref('')
 
 onMounted(async () => {
   api.onPasswordRecovery(() => (ready.value = true))
-  // give supabase-js a moment to read the token from the link
   await new Promise(r => setTimeout(r, 600))
   if (ready.value === null) ready.value = !!(await api.sessionEmail())
 })

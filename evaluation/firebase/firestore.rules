@@ -1,0 +1,79 @@
+rules_version = '2';
+
+// MoMo HR — règles de sécurité Firestore.
+// À coller dans Firebase > Firestore Database > Règles, puis « Publier ».
+// Le personnel (RH / Admin IT) est identifié par son email vérifié, présent dans la collection `staff`
+// (identifiant du document = email en minuscules, champ role = "rh" ou "it").
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function me() {
+      return request.auth != null && request.auth.token.email_verified == true
+        ? request.auth.token.email.lower() : '';
+    }
+    function staffPath() { return /databases/$(database)/documents/staff/$(me()); }
+    function isStaff() { return me() != '' && exists(staffPath()); }
+    function role() { return get(staffPath()).data.role; }
+    function isIT() { return isStaff() && role() == 'it'; }
+
+    // ---------- données gérées par le personnel ----------
+    match /employees/{id}         { allow read, write: if isStaff(); }
+    match /surveys/{id}           { allow read: if true; allow write: if isStaff(); }
+    match /criteria/{id}          { allow read: if true; allow write: if isStaff(); }
+    match /survey_exclusions/{id} { allow read: if true; allow write: if isStaff(); }
+    match /settings/{key}         { allow read: if isStaff(); allow write: if isIT(); }
+    match /audit_log/{id}         { allow read: if isIT(); allow create: if isStaff(); }
+
+    // ---------- miroirs publics pour le vote sans compte ----------
+    // annuaire : nom + service, sans email
+    match /directory/{id}         { allow read: if true; allow write: if isStaff(); }
+    // email -> employé : lisible seulement si on connaît l'email exact, jamais listable
+    match /voters/{email} {
+      allow get: if true;
+      allow list: if isStaff();
+      allow write: if isStaff();
+    }
+
+    // ---------- accès RH / IT ----------
+    match /staff/{email} {
+      allow get: if true;
+      allow list: if isStaff();
+      // l'IT gère tout le monde ; les RH ne gèrent que les Admin IT
+      allow create: if isIT() || (isStaff() && role() == 'rh' && request.resource.data.role == 'it');
+      allow update: if isIT();
+      allow delete: if email != me() && (isIT() || (isStaff() && role() == 'rh' && resource.data.role == 'it'));
+    }
+
+    // ---------- votes ----------
+    // Un vote = votes/{sondage_votant} (contenu, réservé au personnel)
+    //         + ballots/{sondage_votant} (marqueur public « a voté », sans contenu).
+    // Les deux sont créés ensemble ; un second vote est refusé car le document existe déjà.
+    match /votes/{id} {
+      allow read: if isStaff();
+      allow delete: if isIT();
+      allow create: if validVote(id, request.resource.data);
+    }
+    match /ballots/{id} {
+      allow get: if true;
+      allow list: if isStaff();
+      allow delete: if isIT();
+      allow create: if request.resource.data.keys().hasOnly(['survey_id', 'created_at'])
+        && existsAfter(/databases/$(database)/documents/votes/$(id));
+    }
+
+    function validVote(id, v) {
+      let voter = get(/databases/$(database)/documents/voters/$(v.voter_email)).data;
+      let target = get(/databases/$(database)/documents/directory/$(v.target_employee_id)).data;
+      return v.keys().hasOnly(['survey_id', 'voter_employee_id', 'target_employee_id', 'voter_email', 'scores', 'created_at'])
+        && id == v.survey_id + '_' + v.voter_employee_id
+        && get(/databases/$(database)/documents/surveys/$(v.survey_id)).data.active == true
+        && voter.employee_id == v.voter_employee_id
+        && voter.active == true
+        && v.target_employee_id != v.voter_employee_id
+        && target.active == true
+        && !exists(/databases/$(database)/documents/survey_exclusions/$(v.survey_id + '_' + v.target_employee_id))
+        && v.scores is map && v.scores.size() >= 1 && v.scores.size() <= 20
+        && existsAfter(/databases/$(database)/documents/ballots/$(id));
+    }
+  }
+}

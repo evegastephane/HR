@@ -89,7 +89,7 @@ export interface SubmitResult {
   reason?: string
 }
 
-/** Everything the UI needs from a backend. Implemented by Supabase and by the local demo. */
+/** Everything the UI needs from a backend. Implemented by Firebase and by the local demo. */
 export interface Backend {
   demo: boolean
   // voter (no account)
@@ -105,7 +105,7 @@ export interface Backend {
   remove<T extends TableName>(table: T, key: Partial<Tables[T]>): Promise<void>
   // auth
   signIn(email: string, password: string): Promise<void>
-  /** first login: create the account's password (email confirmation link sent by Supabase) */
+  /** first login: create the account's password (an email confirmation link is sent) */
   signUp(email: string, password: string): Promise<{ needsConfirmation: boolean }>
   sendPasswordReset(email: string): Promise<void>
   updatePassword(password: string): Promise<void>

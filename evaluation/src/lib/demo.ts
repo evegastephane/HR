@@ -1,5 +1,5 @@
-// Local demo backend: same behaviour as the Supabase schema, stored in localStorage.
-// Used automatically when VITE_SUPABASE_URL is not set, so the app can be tried right away.
+// Local demo backend: same behaviour as the Firebase backend, stored in localStorage.
+// Used automatically when VITE_FIREBASE_API_KEY is not set, so the app can be tried right away.
 import type { Backend, Role, TableName, Tables } from './types'
 import { surveyStatus } from './status'
 

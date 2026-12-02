@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { api, downloadCsv, loadSnapshot } from '../../lib/api'
+import { api, downloadCsv, firebaseProject, loadSnapshot } from '../../lib/api'
 import { attempt } from '../../lib/toast'
 import Icon from '../../components/Icon.vue'
 import StateError from '../../components/StateError.vue'
@@ -36,7 +36,7 @@ async function exportAll() {
     ])
   }, 'Export téléchargé')
 }
-const backend = api.demo ? 'Démo locale (navigateur)' : (import.meta.env.VITE_SUPABASE_URL as string)
+const backend = api.demo ? 'Démo locale (navigateur)' : `Firebase · ${firebaseProject}`
 </script>
 
 <template>
@@ -51,7 +51,7 @@ const backend = api.demo ? 'Démo locale (navigateur)' : (import.meta.env.VITE_S
         <template v-for="(n, k) in counts" :key="k"><dt class="text-muted">{{ k }}</dt><dd class="num font-semibold">{{ n }}</dd></template>
       </dl>
       <p v-if="api.demo" class="mt-4 rounded-xl bg-momo/20 p-3.5 text-sm">
-        Les données sont stockées dans ce navigateur uniquement. Ajoutez <code>VITE_SUPABASE_URL</code> et <code>VITE_SUPABASE_ANON_KEY</code> (voir README) pour passer en production.
+        Les données sont stockées dans ce navigateur uniquement. Ajoutez les variables <code>VITE_FIREBASE_…</code> (voir README) pour passer en production.
       </p>
     </section>
 

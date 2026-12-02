@@ -1,12 +1,20 @@
 import { reactive } from 'vue'
 import { demoBackend } from './demo'
-import { supabaseBackend } from './supabase'
+import { firebaseBackend } from './firebase'
 import type { Criterion, Employee, Role, Score, Survey, Vote } from './types'
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
-const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
+const env = import.meta.env
+export const firebaseProject = env.VITE_FIREBASE_PROJECT_ID as string | undefined
 
-export const api = url && key ? supabaseBackend(url, key) : demoBackend()
+// Firebase when its config is present (Vercel env vars or .env.local), otherwise the local demo
+export const api = env.VITE_FIREBASE_API_KEY && firebaseProject
+  ? firebaseBackend({
+      apiKey: env.VITE_FIREBASE_API_KEY,
+      authDomain: env.VITE_FIREBASE_AUTH_DOMAIN ?? `${firebaseProject}.firebaseapp.com`,
+      projectId: firebaseProject,
+      appId: env.VITE_FIREBASE_APP_ID ?? '',
+    })
+  : demoBackend()
 
 // ---------- session ---------------------------------------------------
 
