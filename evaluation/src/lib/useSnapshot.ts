@@ -1,0 +1,22 @@
+import { onMounted, ref, shallowRef } from 'vue'
+import { loadSnapshot, type Snapshot } from './api'
+
+const empty: Snapshot = { employees: [], surveys: [], criteria: [], votes: [], scores: [], exclusions: [] }
+
+export function useSnapshot() {
+  const data = shallowRef<Snapshot>(empty)
+  const loading = ref(true)
+  const error = ref('')
+  async function reload() {
+    try {
+      data.value = await loadSnapshot()
+      error.value = ''
+    } catch (e: any) {
+      error.value = e?.message || 'Chargement impossible.'
+    } finally {
+      loading.value = false
+    }
+  }
+  onMounted(reload)
+  return { data, loading, error, reload }
+}

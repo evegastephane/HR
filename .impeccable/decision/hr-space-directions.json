@@ -1,0 +1,143 @@
+{
+  "title": "Choisis le style de l'espace RH",
+  "question": "Le tirage propose « Le reçu MoMo ». Garde-le, prends une autre carte, ou relance un tirage. Toutes les cartes restent en jaune + bleu MoMo.",
+  "options": [
+    {
+      "id": "assigned",
+      "label": "Le reçu MoMo",
+      "kicker": "THE ROLL",
+      "lineage": "Reçus, SMS de confirmation et relevés de transactions MoMo",
+      "thesis": "Chaque vote est une transaction : l'espace RH se lit comme les reçus et relevés MoMo, pas comme un tableau de bord SaaS.",
+      "palette": ["#FBFAF4", "#1D2430", "#FFCC00", "#00466B", "#0A3A85"],
+      "materials": ["papier thermique perforé", "tampons encreurs", "points de conduite et chiffres alignés"],
+      "viewport": "Sur un comptoir bleu MoMo : le ruban de participation pleine largeur, le classement imprimé comme un relevé, une pile de reçus de votes et le billet QR du lien.",
+      "risk": "Si les reçus restent petits et sages, on retombe sur des cartes blanches génériques.",
+      "raised": [
+        {
+          "from": "challenger-catalogue",
+          "raise": "Un seul graphique possède le premier écran : le ruban de participation, imprimé pleine largeur, au lieu d'une mosaïque de petits widgets."
+        }
+      ],
+      "wireframe": {
+        "cols": 12,
+        "rows": 10,
+        "regions": [
+          { "label": "menu", "x": 0, "y": 0, "w": 2, "h": 10, "accent": true },
+          { "label": "ruban de participation", "x": 2, "y": 0, "w": 10, "h": 3, "accent": true },
+          { "label": "relevé = classement", "x": 2, "y": 3, "w": 5, "h": 7 },
+          { "label": "reçus des votes", "x": 7, "y": 3, "w": 3, "h": 7 },
+          { "label": "billet QR", "x": 10, "y": 3, "w": 2, "h": 4 },
+          { "label": "à relancer", "x": 10, "y": 7, "w": 2, "h": 3 }
+        ]
+      }
+    },
+    {
+      "id": "model-pick",
+      "label": "Le kiosque MoMo",
+      "kicker": "IMPECCABLE’S PICK",
+      "lineage": "Kiosques d'agents MoMo au Cameroun",
+      "thesis": "L'espace RH devient le kiosque d'un agent MoMo : grande enseigne bleue, comptoir jaune, panneaux peints.",
+      "palette": ["#FFCC00", "#00466B", "#FFFFFF", "#0B2A45"],
+      "materials": ["tôle peinte", "enseigne lettrée", "ardoises de tarifs"],
+      "viewport": "Une enseigne bleue pleine largeur annonce le sondage ; dessous, trois panneaux peints : participation, classement, à relancer.",
+      "risk": "La voie la plus attendue (l'identité de rue de MoMo) ; peut devenir criarde pour un usage quotidien au bureau.",
+      "wireframe": {
+        "cols": 12,
+        "rows": 10,
+        "regions": [
+          { "label": "enseigne du sondage", "x": 0, "y": 0, "w": 12, "h": 2, "accent": true },
+          { "label": "menu", "x": 0, "y": 2, "w": 12, "h": 1 },
+          { "label": "panneau participation", "x": 0, "y": 3, "w": 4, "h": 7, "accent": true },
+          { "label": "panneau classement", "x": 4, "y": 3, "w": 4, "h": 7 },
+          { "label": "panneau à relancer", "x": 8, "y": 3, "w": 4, "h": 7 }
+        ]
+      }
+    },
+    {
+      "id": "challenger-billets",
+      "label": "Le carnet de billets",
+      "verdict": "competitive",
+      "lineage": "Pochettes de billets d'avion des années 60",
+      "thesis": "Chaque sondage est un carnet de billets ; chaque vote, un coupon tamponné VALIDÉ.",
+      "palette": ["#FFFFFF", "#00466B", "#FFCC00", "#5A4FA8"],
+      "materials": ["coupons carbone", "tampons VALIDÉ / ANNULÉ", "talons détachables"],
+      "viewport": "Le sondage en cours comme un grand billet à champs encadrés ; les coupons des votants à droite, chacun tamponné.",
+      "case": "Fusionne bien : les états tamponnés sont très lisibles ; moins proche du quotidien MoMo que les reçus.",
+      "risk": "Peut faire « agence de voyage » si les coupons deviennent décoratifs.",
+      "hero": "https://impeccable.style/worlds/cards/vernacular-ephemera-jet-age-ticket-wallet-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/vernacular-ephemera-jet-age-ticket-wallet.webp",
+      "wireframe": {
+        "cols": 12,
+        "rows": 10,
+        "regions": [
+          { "label": "menu", "x": 0, "y": 0, "w": 2, "h": 10, "accent": true },
+          { "label": "billet du sondage", "x": 2, "y": 0, "w": 7, "h": 4, "accent": true },
+          { "label": "talon : lien + QR", "x": 9, "y": 0, "w": 3, "h": 4 },
+          { "label": "coupons des votes", "x": 2, "y": 4, "w": 5, "h": 6 },
+          { "label": "classement", "x": 7, "y": 4, "w": 5, "h": 6 }
+        ]
+      }
+    },
+    {
+      "id": "challenger-grille",
+      "label": "La grille",
+      "verdict": "competitive",
+      "lineage": "Affiches-spécimens de Wim Crouwel",
+      "thesis": "Une grille de construction visible où chaque employé est une case : on voit d'un coup d'œil qui a voté.",
+      "palette": ["#FFFFFF", "#0A3A85", "#FFCC00", "#BCD2E4"],
+      "materials": ["grille de construction visible", "cases pleines ou vides"],
+      "viewport": "Un énorme chiffre de participation construit en cases, à côté de la matrice des employés (case jaune = a voté).",
+      "case": "Très claire pour la participation ; la culture design suisse est loin du quotidien MoMo.",
+      "risk": "Devient froide et abstraite si la grille prend le pas sur les noms.",
+      "hero": "https://impeccable.style/worlds/cards/crouwel-grid-specimen-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/crouwel-grid-specimen.webp",
+      "wireframe": {
+        "cols": 12,
+        "rows": 10,
+        "regions": [
+          { "label": "menu", "x": 0, "y": 0, "w": 12, "h": 1 },
+          { "label": "chiffre en cases", "x": 0, "y": 1, "w": 5, "h": 5, "accent": true },
+          { "label": "matrice des employés", "x": 5, "y": 1, "w": 7, "h": 5, "accent": true },
+          { "label": "classement en lignes de grille", "x": 0, "y": 6, "w": 12, "h": 4 }
+        ]
+      }
+    },
+    {
+      "id": "challenger-catalogue",
+      "label": "Le catalogue codé",
+      "verdict": "declined",
+      "lineage": "Pochettes du label Factory Records",
+      "thesis": "Tout porte un numéro de catalogue ; un seul tracé occupe la page.",
+      "palette": ["#0B1520", "#FFFFFF", "#FFCC00", "#00466B"],
+      "materials": ["noir mat", "tracé de lignes blanches"],
+      "viewport": "Un tracé des votes en lignes blanches sur fond sombre, libellés remplacés par des codes couleur.",
+      "case": "Fusionne mal : les libellés codés gênent la lecture quotidienne des RH, référence trop pointue.",
+      "kept": "Un seul graphique possède le premier écran.",
+      "risk": "Illisible sans légende.",
+      "hero": "https://impeccable.style/worlds/cards/brand-identity-canon-saville-catalog-sleeve-hero.webp"
+    }
+  ],
+  "reroll": { "registers": ["safer", "bolder"] },
+  "buildPath": { "value": "code", "toggle": false },
+  "canon": true,
+  "canonCard": {
+    "label": "Le tableau de bord classique",
+    "thesis": "Le tableau de bord SaaS standard, exécuté proprement aux couleurs MoMo.",
+    "palette": ["#FFFFFF", "#F4F6F9", "#0B2A45", "#FFCC00", "#00466B"],
+    "materials": ["cartes", "graphique en aires", "tableaux"],
+    "viewport": "Barre latérale, rangée de chiffres clés, un graphique de participation, des tableaux.",
+    "risk": "Ressemble à tous les tableaux de bord : c'est ce que tu trouves fade aujourd'hui.",
+    "wireframe": {
+      "cols": 12,
+      "rows": 10,
+      "regions": [
+        { "label": "menu", "x": 0, "y": 0, "w": 2, "h": 10, "accent": true },
+        { "label": "chiffres clés", "x": 2, "y": 0, "w": 10, "h": 2 },
+        { "label": "graphique", "x": 2, "y": 2, "w": 6, "h": 4 },
+        { "label": "classement", "x": 8, "y": 2, "w": 4, "h": 4 },
+        { "label": "tableau des votes", "x": 2, "y": 6, "w": 10, "h": 4 }
+      ]
+    }
+  },
+  "steer": true
+}

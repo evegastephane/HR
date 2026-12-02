@@ -1,0 +1,107 @@
+import { reactive } from 'vue'
+import { demoBackend } from './demo'
+import { supabaseBackend } from './supabase'
+import type { Criterion, Employee, Role, Score, Survey, Vote } from './types'
+
+const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
+const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
+
+export const api = url && key ? supabaseBackend(url, key) : demoBackend()
+
+// ---------- session ---------------------------------------------------
+
+export const session = reactive<{ ready: boolean; email: string | null; role: Role | null }>({
+  ready: false, email: null, role: null,
+})
+
+export async function refreshSession() {
+  session.email = await api.sessionEmail()
+  session.role = session.email ? await api.myRole() : null
+  session.ready = true
+}
+api.onAuthChange(() => { refreshSession() })
+
+// ---------- analytics, computed client-side from raw tables ------------
+
+export interface Snapshot {
+  employees: Employee[]
+  surveys: Survey[]
+  criteria: Criterion[]
+  votes: Vote[]
+  scores: Score[]
+  exclusions: { survey_id: string; employee_id: string }[]
+}
+
+export async function loadSnapshot(): Promise<Snapshot> {
+  const [employees, surveys, criteria, votes, scores, exclusions] = await Promise.all([
+    api.list('employees'), api.list('surveys'), api.list('criteria'), api.list('votes'), api.list('scores'),
+    api.list('survey_exclusions'),
+  ])
+  surveys.sort((a, b) => b.created_at.localeCompare(a.created_at))
+  criteria.sort((a, b) => a.position - b.position)
+  votes.sort((a, b) => b.created_at.localeCompare(a.created_at))
+  employees.sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+  return { employees, surveys, criteria, votes, scores, exclusions }
+}
+
+export interface Ranked {
+  employee: Employee
+  avg: number
+  votes: number
+  byCriterion: Record<string, number>
+}
+
+/** Average stars per employee for one survey (or all surveys when surveyId is null). */
+export function ranking(s: Snapshot, surveyId: string | null, criterionId: string | null = null): Ranked[] {
+  // people HR marked as not eligible in a survey never rank in it
+  const excluded = new Set(s.exclusions.map(x => x.survey_id + ':' + x.employee_id))
+  const votes = s.votes.filter(v => (!surveyId || v.survey_id === surveyId) && !excluded.has(v.survey_id + ':' + v.target_employee_id))
+  const voteById = new Map(votes.map(v => [v.id, v]))
+  const acc = new Map<string, { sum: number; n: number; votes: Set<string>; crit: Map<string, { sum: number; n: number }> }>()
+  for (const sc of s.scores) {
+    const v = voteById.get(sc.vote_id)
+    if (!v) continue
+    let a = acc.get(v.target_employee_id)
+    if (!a) acc.set(v.target_employee_id, (a = { sum: 0, n: 0, votes: new Set(), crit: new Map() }))
+    a.votes.add(v.id)
+    let c = a.crit.get(sc.criterion_id)
+    if (!c) a.crit.set(sc.criterion_id, (c = { sum: 0, n: 0 }))
+    c.sum += sc.stars; c.n++
+    if (!criterionId || sc.criterion_id === criterionId) { a.sum += sc.stars; a.n++ }
+  }
+  const empById = new Map(s.employees.map(e => [e.id, e]))
+  const out: Ranked[] = []
+  for (const [id, a] of acc) {
+    const employee = empById.get(id)
+    if (!employee || a.n === 0) continue
+    const byCriterion: Record<string, number> = {}
+    a.crit.forEach((c, k) => (byCriterion[k] = c.sum / c.n))
+    out.push({ employee, avg: a.sum / a.n, votes: a.votes.size, byCriterion })
+  }
+  return out.sort((x, y) => y.avg - x.avg || y.votes - x.votes)
+}
+
+export const fmt = (n: number) => n.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
+export function timeAgo(iso: string) {
+  const s = (Date.now() - new Date(iso).getTime()) / 1000
+  if (s < 60) return 'à l’instant'
+  if (s < 3600) return `il y a ${Math.floor(s / 60)} min`
+  if (s < 86400) return `il y a ${Math.floor(s / 3600)} h`
+  if (s < 86400 * 7) return `il y a ${Math.floor(s / 86400)} j`
+  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+}
+
+export function voteLink(surveyId: string) {
+  return `${location.origin}/s/${surveyId}`
+}
+
+export function downloadCsv(name: string, rows: (string | number)[][]) {
+  const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`
+  const blob = new Blob(['﻿' + rows.map(r => r.map(esc).join(';')).join('\n')], { type: 'text/csv;charset=utf-8' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = name
+  a.click()
+  URL.revokeObjectURL(a.href)
+}
