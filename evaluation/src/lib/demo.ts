@@ -197,8 +197,11 @@ export function demoBackend(): Backend {
       save()
     },
 
-    async sendLoginLink(email) {
-      // demo: no email is sent, the session opens immediately
+    async sendLoginCode() {
+      // demo: no email is sent; the code is always 123456
+    },
+    async verifyLoginCode(email, code) {
+      if (code !== '123456') throw new Error('Code incorrect ou expiré.')
       localStorage.setItem(SESSION, email.trim().toLowerCase())
       listeners.forEach(l => l())
     },

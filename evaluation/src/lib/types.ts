@@ -104,7 +104,8 @@ export interface Backend {
   update<T extends TableName>(table: T, key: Partial<Tables[T]>, patch: Partial<Tables[T]>): Promise<void>
   remove<T extends TableName>(table: T, key: Partial<Tables[T]>): Promise<void>
   // auth
-  sendLoginLink(email: string): Promise<void>
+  sendLoginCode(email: string): Promise<void>
+  verifyLoginCode(email: string, code: string): Promise<void>
   sessionEmail(): Promise<string | null>
   myRole(): Promise<Role | null>
   signOut(): Promise<void>

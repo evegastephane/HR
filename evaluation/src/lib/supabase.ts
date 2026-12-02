@@ -69,12 +69,14 @@ export function supabaseBackend(url: string, key: string): Backend {
       fail(error)
     },
 
-    async sendLoginLink(email) {
-      const { error } = await sb.auth.signInWithOtp({
-        email,
-        options: { emailRedirectTo: `${location.origin}/admin` },
-      })
+    async sendLoginCode(email) {
+      // the "Magic Link" email template must contain {{ .Token }} (see README)
+      const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } })
       fail(error)
+    },
+    async verifyLoginCode(email, code) {
+      const { error } = await sb.auth.verifyOtp({ email, token: code, type: 'email' })
+      if (error) throw new Error(/expired|invalid/i.test(error.message) ? 'Code incorrect ou expiré.' : error.message)
     },
     async sessionEmail() {
       const { data } = await sb.auth.getSession()

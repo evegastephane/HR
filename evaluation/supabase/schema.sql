@@ -315,6 +315,14 @@ grant execute on function active_survey(), survey_public(uuid), check_voter(uuid
   search_employees(uuid, text, text), submit_vote(uuid, text, uuid, jsonb) to anon, authenticated;
 grant execute on function my_role() to authenticated;
 
+-- ---------- Droits d'accès aux tables -----------------------------------
+-- Les projets Supabase récents n'ouvrent plus les tables automatiquement à l'API.
+-- Les politiques RLS ci-dessus restent le vrai filtre : ces droits ne font qu'ouvrir la porte.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;
+
 -- ---------- Premier Admin IT -------------------------------------------
 -- Remplacez par VOTRE email puis exécutez cette ligne.
 -- insert into staff(email, role, added_by) values ('vous@exemple.com', 'it', 'setup');
