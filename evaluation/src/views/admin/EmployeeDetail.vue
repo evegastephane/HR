@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { fmt, ranking, timeAgo } from '../../lib/api'
+import { pts, ranking, timeAgo } from '../../lib/api'
 import { useSnapshot } from '../../lib/useSnapshot'
 import Icon from '../../components/Icon.vue'
 import StateError from '../../components/StateError.vue'
@@ -52,15 +52,15 @@ const given = computed(() => data.value.votes.filter(v => v.voter_employee_id ==
             <p class="num text-sm text-muted">{{ b.stats.votes }} vote{{ b.stats.votes > 1 ? 's' : '' }} reçu{{ b.stats.votes > 1 ? 's' : '' }} · {{ b.rank }}<sup>{{ b.rank === 1 ? 'er' : 'e' }}</sup> sur {{ b.of }}</p>
           </div>
           <div class="flex items-center gap-3">
-            <span class="num text-[1.75rem] font-semibold tracking-[-0.02em]">{{ fmt(b.stats.avg) }}<span class="text-base font-medium text-muted">/5</span></span>
+            <span class="num text-[1.75rem] font-semibold tracking-[-0.02em]">{{ b.stats.points.toLocaleString('fr-FR') }}<span class="text-base font-medium text-muted">&nbsp;pts</span></span>
           </div>
         </div>
         <!-- per-criterion averages -->
         <ul class="grid gap-x-8 gap-y-3 p-5 sm:grid-cols-2">
           <li v-for="c in b.criteria" :key="c.id" class="text-sm">
-            <div class="flex justify-between"><span class="font-medium">{{ c.label }}</span><span class="num font-semibold">{{ b.stats.byCriterion[c.id] ? fmt(b.stats.byCriterion[c.id]) : '—' }}</span></div>
+            <div class="flex justify-between"><span class="font-medium">{{ c.label }}</span><span class="num font-semibold">{{ b.stats.byCriterion[c.id] ? pts(b.stats.byCriterion[c.id]) : '—' }}</span></div>
             <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-line">
-              <div class="h-full rounded-full bg-navy" :style="{ width: ((b.stats.byCriterion[c.id] ?? 0) / 5) * 100 + '%' }" />
+              <div class="h-full rounded-full bg-navy" :style="{ width: ((b.stats.byCriterion[c.id] ?? 0) / Math.max(...Object.values(b.stats.byCriterion), 1)) * 100 + '%' }" />
             </div>
           </li>
         </ul>

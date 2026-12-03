@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { api, downloadCsv, fmt, session, timeAgo } from '../../lib/api'
+import { api, downloadCsv, pts, timeAgo } from '../../lib/api'
 import { attempt } from '../../lib/toast'
 import { useSnapshot } from '../../lib/useSnapshot'
 import Icon from '../../components/Icon.vue'
@@ -23,7 +23,7 @@ const rows = computed(() => {
       ...v,
       voter: names.value.get(v.voter_employee_id)?.name ?? '—',
       target: names.value.get(v.target_employee_id)?.name ?? '—',
-      avg: sc.length ? sc.reduce((a, s) => a + s.stars, 0) / sc.length : 0,
+      points: sc.reduce((a, s) => a + s.stars, 0),
     }
   }).filter(r => !n || `${r.voter} ${r.target}`.toLowerCase().includes(n))
 })
@@ -32,8 +32,10 @@ const missing = computed(() => data.value.employees.filter(e => e.active && !vot
 const showMissing = ref(useRoute().query.vue === 'manquants')
 
 async function reset(id: string, voter: string) {
-  if (!confirm(`Réinitialiser le vote de ${voter} ? Son évaluation sera supprimée et il pourra voter à nouveau.`)) return
-  if (await attempt(() => api.remove('votes', { id }), `Vote de ${voter} réinitialisé`)) reload()
+  if (!confirm(`Supprimer le vote de ${voter} ?
+
+Ses notes seront retirées du classement et il pourra revoter avec le même lien.`)) return
+  if (await attempt(() => api.remove('votes', { id }), `Vote de ${voter} supprimé : il peut revoter`)) reload()
 }
 function exportMissing() {
   downloadCsv('pas-encore-vote.csv', [['Nom', 'Email', 'Service'], ...missing.value.map(e => [e.name, e.email, e.department ?? ''])])
@@ -78,16 +80,16 @@ function exportMissing() {
 
       <div v-else class="overflow-x-auto">
         <table class="table-x">
-          <thead><tr><th>Votant</th><th>A évalué</th><th class="text-right">Moyenne donnée</th><th class="text-right">Quand</th><th v-if="session.role === 'it'" class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th>Votant</th><th>A évalué</th><th class="text-right">Points donnés</th><th class="text-right">Quand</th><th class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
           <tbody>
             <tr v-for="r in rows" :key="r.id" class="transition-colors hover:bg-subtle">
               <td><span class="flex items-center gap-2.5 font-medium"><Avatar :name="r.voter" size="sm" /><span class="truncate">{{ r.voter }}</span></span></td>
               <td><RouterLink :to="`/admin/employes/${r.target_employee_id}`" class="hover:text-navy">{{ r.target }}</RouterLink></td>
-              <td class="num text-right">{{ fmt(r.avg) }}<span class="text-xs text-muted">/5</span></td>
+              <td class="num text-right">{{ pts(r.points) }}</td>
               <td class="whitespace-nowrap text-right text-xs text-muted"><time :datetime="r.created_at" :title="new Date(r.created_at).toLocaleString('fr-FR')">{{ timeAgo(r.created_at) }}</time></td>
-              <td v-if="session.role === 'it'" class="text-right">
-                <button class="btn-icon hover:text-bad" :aria-label="`Réinitialiser le vote de ${r.voter}`" title="Réinitialiser le vote" @click="reset(r.id, r.voter)">
-                  <Icon name="rotate" :size="16" />
+              <td class="text-right">
+                <button class="btn-quiet h-8 px-2.5 text-[0.8125rem] hover:border-bad/40 hover:text-bad" :aria-label="`Supprimer le vote de ${r.voter} pour qu’il revote`" @click="reset(r.id, r.voter)">
+                  <Icon name="rotate" :size="14" />Supprimer le vote
                 </button>
               </td>
             </tr>

@@ -54,27 +54,27 @@ export async function loadSnapshot(): Promise<Snapshot> {
 
 export interface Ranked {
   employee: Employee
-  avg: number
+  /** cumulative points: every score received is added up */
+  points: number
   votes: number
+  /** cumulative points per criterion */
   byCriterion: Record<string, number>
 }
 
-/** Average stars per employee for one survey (or all surveys when surveyId is null). */
+/** Cumulative points per employee for one survey (or all surveys when surveyId is null). */
 export function ranking(s: Snapshot, surveyId: string | null, criterionId: string | null = null): Ranked[] {
   // people HR marked as not eligible in a survey never rank in it
   const excluded = new Set(s.exclusions.map(x => x.survey_id + ':' + x.employee_id))
   const votes = s.votes.filter(v => (!surveyId || v.survey_id === surveyId) && !excluded.has(v.survey_id + ':' + v.target_employee_id))
   const voteById = new Map(votes.map(v => [v.id, v]))
-  const acc = new Map<string, { sum: number; n: number; votes: Set<string>; crit: Map<string, { sum: number; n: number }> }>()
+  const acc = new Map<string, { sum: number; n: number; votes: Set<string>; crit: Map<string, number> }>()
   for (const sc of s.scores) {
     const v = voteById.get(sc.vote_id)
     if (!v) continue
     let a = acc.get(v.target_employee_id)
     if (!a) acc.set(v.target_employee_id, (a = { sum: 0, n: 0, votes: new Set(), crit: new Map() }))
     a.votes.add(v.id)
-    let c = a.crit.get(sc.criterion_id)
-    if (!c) a.crit.set(sc.criterion_id, (c = { sum: 0, n: 0 }))
-    c.sum += sc.stars; c.n++
+    a.crit.set(sc.criterion_id, (a.crit.get(sc.criterion_id) ?? 0) + sc.stars)
     if (!criterionId || sc.criterion_id === criterionId) { a.sum += sc.stars; a.n++ }
   }
   const empById = new Map(s.employees.map(e => [e.id, e]))
@@ -83,11 +83,14 @@ export function ranking(s: Snapshot, surveyId: string | null, criterionId: strin
     const employee = empById.get(id)
     if (!employee || a.n === 0) continue
     const byCriterion: Record<string, number> = {}
-    a.crit.forEach((c, k) => (byCriterion[k] = c.sum / c.n))
-    out.push({ employee, avg: a.sum / a.n, votes: a.votes.size, byCriterion })
+    a.crit.forEach((sum, k) => (byCriterion[k] = sum))
+    out.push({ employee, points: a.sum, votes: a.votes.size, byCriterion })
   }
-  return out.sort((x, y) => y.avg - x.avg || y.votes - x.votes)
+  return out.sort((x, y) => y.points - x.points || y.votes - x.votes || x.employee.name.localeCompare(y.employee.name, 'fr'))
 }
+
+/** "12 pts" */
+export const pts = (n: number) => `${n.toLocaleString('fr-FR')}\u00a0pt${n > 1 ? 's' : ''}`
 
 export const fmt = (n: number) => n.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 

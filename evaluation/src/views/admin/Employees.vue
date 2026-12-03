@@ -2,7 +2,7 @@
 import Papa from 'papaparse'
 import { readSheet } from 'read-excel-file/browser'
 import { computed, ref } from 'vue'
-import { api, fmt, ranking } from '../../lib/api'
+import { api, pts, ranking } from '../../lib/api'
 import { attempt, toast } from '../../lib/toast'
 import { useSnapshot } from '../../lib/useSnapshot'
 import Icon from '../../components/Icon.vue'
@@ -222,7 +222,7 @@ async function del(id: string, name: string) {
       <div v-else-if="loading" class="h-48 animate-pulse bg-paper" />
       <div v-else class="overflow-x-auto">
         <table class="table-x">
-          <thead><tr><th>Nom</th><th class="hidden xl:table-cell">Email</th><th class="hidden sm:table-cell">Service</th><th class="text-right">Moyenne</th><th class="text-right">Actions</th></tr></thead>
+          <thead><tr><th>Nom</th><th class="hidden xl:table-cell">Email</th><th class="hidden sm:table-cell">Service</th><th class="text-right">Points</th><th class="text-right">Actions</th></tr></thead>
           <tbody>
             <template v-for="e in list" :key="e.id">
             <tr v-if="editId === e.id" class="bg-wash/60">
@@ -250,7 +250,7 @@ async function del(id: string, name: string) {
               <td class="hidden text-muted xl:table-cell">{{ e.email }}</td>
               <td class="hidden text-muted sm:table-cell">{{ e.department ?? '—' }}</td>
               <td class="num text-right">
-                <template v-if="avg.get(e.id)"><span class="font-semibold">{{ fmt(avg.get(e.id)!.avg) }}</span><span class="text-xs text-muted">/5<span class="hidden sm:inline"> ({{ avg.get(e.id)!.votes }})</span></span></template>
+                <template v-if="avg.get(e.id)"><span class="font-semibold">{{ pts(avg.get(e.id)!.points) }}</span><span class="hidden text-xs text-muted sm:inline"> ({{ avg.get(e.id)!.votes }} vote{{ avg.get(e.id)!.votes > 1 ? 's' : '' }})</span></template>
                 <span v-else class="text-muted">—</span>
               </td>
               <td class="whitespace-nowrap text-right">

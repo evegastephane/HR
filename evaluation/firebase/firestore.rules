@@ -50,13 +50,14 @@ service cloud.firestore {
     // Les deux sont créés ensemble ; un second vote est refusé car le document existe déjà.
     match /votes/{id} {
       allow read: if isStaff();
-      allow delete: if isIT();
+      // RH et IT peuvent supprimer un vote pour permettre à la personne de revoter
+      allow delete: if isStaff();
       allow create: if validVote(id, request.resource.data);
     }
     match /ballots/{id} {
       allow get: if true;
       allow list: if isStaff();
-      allow delete: if isIT();
+      allow delete: if isStaff();
       allow create: if request.resource.data.keys().hasOnly(['survey_id', 'created_at'])
         && existsAfter(/databases/$(database)/documents/votes/$(id));
     }

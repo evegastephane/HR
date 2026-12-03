@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { downloadCsv, fmt, ranking } from '../../lib/api'
+import { downloadCsv, pts, ranking } from '../../lib/api'
 import { useSnapshot } from '../../lib/useSnapshot'
 import Icon from '../../components/Icon.vue'
 import StateError from '../../components/StateError.vue'
@@ -20,16 +20,16 @@ const podium = computed(() => rows.value.slice(0, 3))
 function exportCsv() {
   const crit = criteria.value
   downloadCsv('classement.csv', [
-    ['Rang', 'Nom', 'Email', 'Service', 'Moyenne', 'Votes', ...crit.map(c => c.label)],
-    ...rows.value.map((r, i) => [i + 1, r.employee.name, r.employee.email, r.employee.department ?? '', fmt(r.avg), r.votes,
-      ...crit.map(c => (r.byCriterion[c.id] ? fmt(r.byCriterion[c.id]) : ''))]),
+    ['Rang', 'Nom', 'Email', 'Service', 'Points', 'Votes', ...crit.map(c => c.label)],
+    ...rows.value.map((r, i) => [i + 1, r.employee.name, r.employee.email, r.employee.department ?? '', r.points, r.votes,
+      ...crit.map(c => r.byCriterion[c.id] ?? 0)]),
   ])
 }
 </script>
 
 <template>
   <div>
-    <PageHeader title="Classement" description="Moyenne des notes reçues, sur 5. Les personnes non éligibles n’y figurent pas.">
+    <PageHeader title="Classement" description="Cumul des points reçus : chaque note s’ajoute. Les personnes non éligibles n’y figurent pas.">
       <select v-model="surveyId" class="field w-auto max-w-[16rem]" aria-label="Sondage">
         <option v-for="s in data.surveys" :key="s.id" :value="s.id">{{ s.title }}</option>
       </select>
@@ -57,7 +57,7 @@ function exportCsv() {
               <span class="block truncate font-semibold">{{ r.employee.name }}</span>
               <span class="block truncate text-xs text-muted">{{ r.employee.department ?? '—' }} · {{ r.votes }} vote{{ r.votes > 1 ? 's' : '' }}</span>
             </span>
-            <span class="num text-2xl font-semibold tracking-[-0.02em]">{{ fmt(r.avg) }}<span class="text-sm font-medium text-muted">/5</span></span>
+            <span class="num text-2xl font-semibold tracking-[-0.02em]">{{ r.points.toLocaleString('fr-FR') }}<span class="text-sm font-medium text-muted">&nbsp;pts</span></span>
           </RouterLink>
         </li>
       </ol>
@@ -68,7 +68,7 @@ function exportCsv() {
             <tr>
               <th class="w-16">Rang</th><th>Nom</th>
               <th v-for="c in criterionId ? [] : criteria" :key="c.id" class="hidden text-right xl:table-cell">{{ c.label }}</th>
-              <th class="text-right">Votes</th><th class="w-44 text-right">Moyenne</th>
+              <th class="text-right">Votes</th><th class="w-44 text-right">Points</th>
             </tr>
           </thead>
           <tbody>
@@ -79,14 +79,14 @@ function exportCsv() {
                   <Avatar :name="r.employee.name" size="sm" /><span class="truncate">{{ r.employee.name }}</span>
                 </RouterLink>
               </td>
-              <td v-for="c in criterionId ? [] : criteria" :key="c.id" class="num hidden text-right text-muted xl:table-cell">{{ r.byCriterion[c.id] ? fmt(r.byCriterion[c.id]) : '—' }}</td>
+              <td v-for="c in criterionId ? [] : criteria" :key="c.id" class="num hidden text-right text-muted xl:table-cell">{{ r.byCriterion[c.id] ?? '—' }}</td>
               <td class="num text-right text-muted">{{ r.votes }}</td>
               <td>
                 <div class="flex items-center justify-end gap-3">
                   <span class="h-1.5 w-20 overflow-hidden rounded-full bg-line" aria-hidden="true">
-                    <span class="block h-full rounded-full" :class="i === 0 ? 'bg-momo' : 'bg-navy'" :style="{ width: (r.avg / 5) * 100 + '%' }" />
+                    <span class="block h-full rounded-full" :class="i === 0 ? 'bg-momo' : 'bg-navy'" :style="{ width: (r.points / Math.max(rows[0].points, 1)) * 100 + '%' }" />
                   </span>
-                  <span class="num w-9 text-right font-semibold">{{ fmt(r.avg) }}</span>
+                  <span class="num w-16 text-right font-semibold">{{ pts(r.points) }}</span>
                 </div>
               </td>
             </tr>

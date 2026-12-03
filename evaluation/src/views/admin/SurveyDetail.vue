@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { api, ranking, voteLink } from '../../lib/api'
+import { api, pts, ranking, voteLink } from '../../lib/api'
 import { fmtDate, surveyStatus } from '../../lib/status'
 import { attempt, toast } from '../../lib/toast'
 import { useSnapshot } from '../../lib/useSnapshot'
 import Icon from '../../components/Icon.vue'
 import StateError from '../../components/StateError.vue'
-import ScoreBadge from '../../components/ScoreBadge.vue'
 import Avatar from '../../components/staff/Avatar.vue'
 import StatusPill from '../../components/staff/StatusPill.vue'
 
@@ -117,7 +116,7 @@ async function del() {
               <span class="num grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold" :class="i === 0 ? 'bg-momo text-ink' : 'bg-subtle text-muted ring-1 ring-line'">{{ i + 1 }}</span>
               <Avatar :name="r.employee.name" size="sm" />
               <span class="min-w-0 flex-1 truncate text-sm font-medium">{{ r.employee.name }}</span>
-              <ScoreBadge :value="r.avg" />
+              <span class="num text-sm font-semibold">{{ pts(r.points) }}</span>
             </li>
           </ol>
           <p v-else class="px-5 py-8 text-center text-sm text-muted">Pas encore de vote.</p>

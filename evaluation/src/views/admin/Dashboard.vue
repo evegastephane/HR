@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { downloadCsv, fmt, ranking, timeAgo, voteLink } from '../../lib/api'
+import { downloadCsv, pts, ranking, timeAgo, voteLink } from '../../lib/api'
 import { fmtDate, surveyStatus } from '../../lib/status'
 import { toast } from '../../lib/toast'
 import { useSnapshot } from '../../lib/useSnapshot'
@@ -33,19 +33,16 @@ const counted = computed(() => {
   const ids = new Map(votes.value.filter(v => !excluded.value.has(v.target_employee_id)).map(v => [v.id, v]))
   return data.value.scores.filter(s => ids.has(s.vote_id))
 })
-const avgAll = computed(() => (counted.value.length ? counted.value.reduce((a, s) => a + s.stars, 0) / counted.value.length : 0))
+const totalPts = computed(() => counted.value.reduce((a, s) => a + s.stars, 0))
 const criteria = computed(() => data.value.criteria.filter(c => c.survey_id === surveyId.value).map(c => {
   const sc = counted.value.filter(s => s.criterion_id === c.id)
-  return { c, avg: sc.length ? sc.reduce((a, s) => a + s.stars, 0) / sc.length : 0, n: sc.length }
+  return { c, sum: sc.reduce((a, s) => a + s.stars, 0), n: sc.length }
 }))
-const bestCrit = computed(() => criteria.value.reduce((m, x) => (x.avg > m ? x.avg : m), 0))
+const bestCrit = computed(() => criteria.value.reduce((m, x) => (x.sum > m ? x.sum : m), 0))
 
 const top = computed(() => ranking(data.value, surveyId.value || null).slice(0, 5))
 const names = computed(() => new Map(data.value.employees.map(e => [e.id, e.name])))
-const voteAvg = (id: string) => {
-  const sc = data.value.scores.filter(s => s.vote_id === id)
-  return sc.length ? sc.reduce((a, s) => a + s.stars, 0) / sc.length : 0
-}
+const votePts = (id: string) => data.value.scores.filter(s => s.vote_id === id).reduce((a, s) => a + s.stars, 0)
 const recent = computed(() => votes.value.slice(0, 6))
 const missing = computed(() => {
   const voted = new Set(votes.value.map(v => v.voter_employee_id))
@@ -133,8 +130,8 @@ function exportMissing() {
           <p class="num mt-2 text-xs text-muted">{{ votes.length }} sur {{ voters.length }} employés</p>
         </article>
         <article class="panel p-4 sm:p-5">
-          <h2 class="text-[0.8125rem] font-medium text-muted">Note moyenne</h2>
-          <p class="num mt-2.5 text-[1.75rem] font-semibold leading-none tracking-[-0.02em]">{{ counted.length ? fmt(avgAll) : '—' }}<span class="text-lg font-medium text-muted">/5</span></p>
+          <h2 class="text-[0.8125rem] font-medium text-muted">Points distribués</h2>
+          <p class="num mt-2.5 text-[1.75rem] font-semibold leading-none tracking-[-0.02em]">{{ totalPts.toLocaleString('fr-FR') }}<span class="text-lg font-medium text-muted">&nbsp;pts</span></p>
           <p class="num mt-2.5 text-xs text-muted">{{ counted.length }} note{{ counted.length > 1 ? 's' : '' }} sur {{ criteria.length }} critères</p>
         </article>
         <article class="panel p-4 sm:p-5">
@@ -177,9 +174,9 @@ function exportMissing() {
                   <span class="block truncate text-xs text-muted">{{ r.employee.department ?? '—' }} · {{ r.votes }} vote{{ r.votes > 1 ? 's' : '' }}</span>
                 </span>
                 <span class="hidden h-1.5 w-20 overflow-hidden rounded-full bg-line sm:block" aria-hidden="true">
-                  <span class="block h-full rounded-full" :class="i === 0 ? 'bg-momo' : 'bg-navy'" :style="{ width: (r.avg / 5) * 100 + '%' }" />
+                  <span class="block h-full rounded-full" :class="i === 0 ? 'bg-momo' : 'bg-navy'" :style="{ width: (r.points / Math.max(top[0].points, 1)) * 100 + '%' }" />
                 </span>
-                <span class="num w-12 text-right text-sm font-semibold">{{ fmt(r.avg) }}<span class="text-xs font-normal text-muted">/5</span></span>
+                <span class="num w-16 text-right text-sm font-semibold">{{ pts(r.points) }}</span>
               </RouterLink>
             </li>
           </ol>
@@ -188,18 +185,18 @@ function exportMissing() {
 
         <section class="panel overflow-hidden">
           <div class="flex items-center justify-between border-b border-line px-5 py-3.5">
-            <h2 class="h-sec">Moyenne par critère</h2>
-            <span class="text-[0.8125rem] text-muted">sur 5</span>
+            <h2 class="h-sec">Points par critère</h2>
+            <span class="text-[0.8125rem] text-muted">cumul</span>
           </div>
           <ul v-if="criteria.length" class="space-y-3.5 px-5 py-4">
             <li v-for="x in criteria" :key="x.c.id">
               <div class="flex items-baseline justify-between gap-3 text-sm">
-                <span class="truncate" :class="x.n && x.avg === bestCrit ? 'font-semibold' : 'font-medium'">{{ x.c.label }}</span>
-                <span class="num shrink-0 font-semibold">{{ x.n ? fmt(x.avg) : '—' }}</span>
+                <span class="truncate" :class="x.n && x.sum === bestCrit ? 'font-semibold' : 'font-medium'">{{ x.c.label }}</span>
+                <span class="num shrink-0 font-semibold">{{ x.n ? pts(x.sum) : '—' }}</span>
               </div>
               <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-line" aria-hidden="true">
                 <div class="h-full rounded-full bg-navy transition-[width] duration-700 ease-out-expo"
-                     :style="{ width: (x.avg / 5) * 100 + '%' }" />
+                     :style="{ width: (x.sum / Math.max(bestCrit, 1)) * 100 + '%' }" />
               </div>
             </li>
           </ul>
@@ -222,7 +219,7 @@ function exportMissing() {
                 <span class="text-muted"> a évalué </span>
                 <RouterLink :to="`/admin/employes/${v.target_employee_id}`" class="font-medium hover:text-navy">{{ names.get(v.target_employee_id) ?? '—' }}</RouterLink>
               </p>
-              <span class="num shrink-0 text-sm font-medium">{{ fmt(voteAvg(v.id)) }}<span class="text-xs font-normal text-muted">/5</span></span>
+              <span class="num shrink-0 text-sm font-medium">{{ pts(votePts(v.id)) }}</span>
               <time class="hidden w-20 shrink-0 text-right text-xs text-muted sm:block" :datetime="v.created_at">{{ timeAgo(v.created_at) }}</time>
             </li>
           </ul>
