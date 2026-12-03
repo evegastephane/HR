@@ -249,7 +249,8 @@ const initials = (n: string) => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('
           <!-- 2. who -->
           <div v-else-if="step === 'who'" key="who" class="flex flex-1 flex-col lg:flex-none">
             <p class="text-mist">Bonjour {{ firstName }},</p>
-            <h1 class="yellow-title mt-1 text-3xl leading-tight sm:text-5xl">Qui voulez-vous évaluer&nbsp;?</h1>
+            <h1 class="yellow-title mt-1 text-3xl leading-tight sm:text-5xl">Pour qui souhaitez-vous voter&nbsp;?</h1>
+            <p class="mt-2 text-sm text-mist">Saisissez son nom, puis sélectionnez-le dans la liste.</p>
 
             <div class="relative mt-6">
               <Icon name="search" class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-mist" />
@@ -283,7 +284,7 @@ const initials = (n: string) => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('
                 Aucun collègue éligible ne correspond à «&nbsp;{{ query.trim() }}&nbsp;».
               </li>
             </ul>
-            <p v-else-if="!target" class="mt-4 text-sm text-mist">Saisissez au moins 2 lettres du nom ou du prénom.</p>
+            <p v-else-if="!target && query.trim().length === 1" class="mt-4 text-sm text-mist">Encore une lettre…</p>
 
             <div class="mt-auto flex items-center justify-between gap-3 pt-6 lg:mt-10">
               <button type="button" class="btn-ghost-light" @click="go('email', true)"><Icon name="arrowLeft" />Retour</button>
