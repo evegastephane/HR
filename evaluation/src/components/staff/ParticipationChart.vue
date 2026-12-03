@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { locale, pl, t } from '../../lib/i18n'
 
 // Cumulative votes over the survey window, drawn as a step line (votes arrive one at a time).
 const props = defineProps<{
@@ -46,7 +47,7 @@ const yTicks = computed(() => {
 
 const shortSpan = computed(() => t1.value - t0.value < 2 * 86400_000)
 const fmt = (t: number, withTime = shortSpan.value) =>
-  new Date(t).toLocaleString('fr-FR', withTime ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short' })
+  new Date(t).toLocaleString(locale(), withTime ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short' })
 const xTicks = computed(() => [t0.value, (t0.value + t1.value) / 2, t1.value])
 
 // hover read-out
@@ -59,7 +60,8 @@ function onMove(e: PointerEvent) {
 }
 const hoverCount = computed(() => (hoverT.value === null ? 0 : times.value.filter(t => t <= hoverT.value!).length))
 const label = computed(() =>
-  `Participation : ${count.value} vote${count.value > 1 ? 's' : ''} sur ${props.total} personnes, du ${fmt(t0.value, false)} au ${fmt(t1.value, false)}.`)
+  t('Turnout: {n} vote{s} out of {total} people, from {a} to {b}.', 'Participation : {n} vote{s} sur {total} personnes, du {a} au {b}.',
+    { n: count.value, s: pl(count.value), total: props.total, a: fmt(t0.value, false), b: fmt(t1.value, false) }))
 </script>
 
 <template>
@@ -85,19 +87,19 @@ const label = computed(() =>
 
       <!-- target label on the dashed 100 % line -->
       <span class="pointer-events-none absolute right-0 -translate-y-[calc(100%+4px)] text-[0.6875rem] font-medium text-muted" :style="{ top: pctY(total) }">
-        Objectif&nbsp;: {{ total }}
+        {{ t('Target: {n}', 'Objectif : {n}', { n: total }) }}
       </span>
 
       <!-- now marker -->
       <div v-if="showNow" class="pointer-events-none absolute inset-y-0 border-l border-dashed border-[#c3c9d2]" :style="{ left: pct(now) }">
-        <span class="absolute -top-5 -translate-x-1/2 whitespace-nowrap text-[0.6875rem] font-medium text-muted">Maintenant</span>
+        <span class="absolute -top-5 -translate-x-1/2 whitespace-nowrap text-[0.6875rem] font-medium text-muted">{{ t('Now', 'Maintenant') }}</span>
       </div>
 
       <!-- current value -->
       <span v-if="count" class="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-navy ring-1 ring-navy"
             :style="{ left: pct(tStop), top: pctY(count) }" />
 
-      <p v-if="!count" class="absolute inset-0 grid place-items-center text-sm text-muted">Pas encore de vote</p>
+      <p v-if="!count" class="absolute inset-0 grid place-items-center text-sm text-muted">{{ t('No votes yet', 'Pas encore de vote') }}</p>
 
       <!-- hover read-out -->
       <template v-if="hoverT !== null && count">
@@ -105,7 +107,7 @@ const label = computed(() =>
         <div class="pointer-events-none absolute top-1 z-10 -translate-x-1/2 whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-xs text-white shadow-[0_8px_24px_-8px_rgb(13_27_42_/_0.45)]"
              :style="{ left: `clamp(70px, ${pct(hoverT)}, calc(100% - 70px))` }">
           <span class="text-[#c7d0db]">{{ fmt(hoverT, true) }}</span>
-          <span class="num ml-2 font-semibold">{{ hoverCount }} vote{{ hoverCount > 1 ? 's' : '' }} · {{ Math.round((hoverCount / Math.max(total, 1)) * 100) }}&nbsp;%</span>
+          <span class="num ml-2 font-semibold">{{ hoverCount }} vote{{ pl(hoverCount) }} · {{ Math.round((hoverCount / Math.max(total, 1)) * 100) }}&nbsp;%</span>
         </div>
       </template>
     </div>

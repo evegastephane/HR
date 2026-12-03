@@ -10,6 +10,7 @@ import Avatar from '../../components/staff/Avatar.vue'
 import PageHeader from '../../components/staff/PageHeader.vue'
 import ParticipationChart from '../../components/staff/ParticipationChart.vue'
 import StatusPill from '../../components/staff/StatusPill.vue'
+import { locale, pl, t } from '../../lib/i18n'
 
 const { data, loading, error, reload } = useSnapshot()
 
@@ -57,46 +58,46 @@ function until(iso: string) {
   if (m < 60) return `${Math.max(m, 1)} min`
   const h = Math.round(m / 60)
   if (h < 48) return `${h} h`
-  return `${Math.round(h / 24)} jours`
+  return t('{n} days', '{n} jours', { n: Math.round(h / 24) })
 }
 const countdown = computed(() => {
   if (!survey.value) return ''
-  if (status.value === 'scheduled') return `Ouvre dans ${until(start.value)}`
-  if (status.value === 'open' && survey.value.ends_at) return `Ferme dans ${until(survey.value.ends_at)}`
+  if (status.value === 'scheduled') return t('Opens in {d}', 'Ouvre dans {d}', { d: until(start.value) })
+  if (status.value === 'open' && survey.value.ends_at) return t('Closes in {d}', 'Ferme dans {d}', { d: until(survey.value.ends_at) })
   return ''
 })
 
 function copyLink() {
   navigator.clipboard.writeText(voteLink(surveyId.value))
-  toast('Lien de vote copié')
+  toast(t('Voting link copied', 'Lien de vote copié'))
 }
 function copyEmails() {
   navigator.clipboard.writeText(missing.value.map(e => e.email).join('; '))
-  toast(`${missing.value.length} email${missing.value.length > 1 ? 's' : ''} copié${missing.value.length > 1 ? 's' : ''}`)
+  toast(t('{n} email{s} copied', '{n} email{s} copié{s}', { n: missing.value.length, s: pl(missing.value.length) }))
 }
 function exportMissing() {
-  downloadCsv('pas-encore-vote.csv', [['Nom', 'Email', 'Service'], ...missing.value.map(e => [e.name, e.email, e.department ?? ''])])
+  downloadCsv(t('not-voted-yet.csv', 'pas-encore-vote.csv'), [[t('Name', 'Nom'), 'Email', t('Department', 'Service')], ...missing.value.map(e => [e.name, e.email, e.department ?? ''])])
 }
 </script>
 
 <template>
   <div>
     <!-- the survey itself is the page title -->
-    <PageHeader :title="survey ? survey.title : 'Vue d’ensemble'">
+    <PageHeader :title="survey ? survey.title : t('Overview', 'Vue d’ensemble')">
       <template #description>
         <span v-if="survey" class="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
           <StatusPill :status="status" />
-          <span class="inline-flex items-center gap-1.5"><Icon name="calendar" :size="14" />{{ fmtDate(start) }} – {{ end ? fmtDate(end) : 'sans date de fin' }}</span>
+          <span class="inline-flex items-center gap-1.5"><Icon name="calendar" :size="14" />{{ fmtDate(start) }} – {{ end ? fmtDate(end) : t('no end date', 'sans date de fin') }}</span>
           <span v-if="countdown" class="font-medium text-ink">{{ countdown }}</span>
         </span>
       </template>
-      <select v-if="data.surveys.length > 1" v-model="surveyId" class="field w-auto max-w-[14rem]" aria-label="Sondage affiché">
+      <select v-if="data.surveys.length > 1" v-model="surveyId" class="field w-auto max-w-[14rem]" :aria-label="t('Survey shown', 'Sondage affiché')">
         <option v-for="s in data.surveys" :key="s.id" :value="s.id">{{ s.title }}</option>
       </select>
       <div v-if="survey && status !== 'closed'" class="flex w-full gap-2 sm:w-auto">
-        <input :value="voteLink(survey.id)" readonly aria-label="Lien de vote" class="field min-w-0 flex-1 bg-subtle text-[0.8125rem] text-muted sm:w-56 sm:flex-none"
+        <input :value="voteLink(survey.id)" readonly :aria-label="t('Voting link', 'Lien de vote')" class="field min-w-0 flex-1 bg-subtle text-[0.8125rem] text-muted sm:w-56 sm:flex-none"
                @focus="($event.target as HTMLInputElement).select()" />
-        <button class="btn-primary" @click="copyLink"><Icon name="copy" :size="15" />Copier le lien</button>
+        <button class="btn-primary" @click="copyLink"><Icon name="copy" :size="15" />{{ t('Copy link', 'Copier le lien') }}</button>
       </div>
     </PageHeader>
 
@@ -108,36 +109,36 @@ function exportMissing() {
     </div>
 
     <section v-else-if="!survey" class="panel mt-6 flex flex-col items-start gap-3 p-6">
-      <h2 class="h-sec">Aucun sondage pour l’instant</h2>
-      <p class="text-sm text-muted">Créez un sondage pour obtenir le lien à partager avec les employés.</p>
-      <RouterLink to="/admin/sondages/nouveau" class="btn-primary"><Icon name="plus" :size="16" />Créer un sondage</RouterLink>
+      <h2 class="h-sec">{{ t('No surveys yet', 'Aucun sondage pour l’instant') }}</h2>
+      <p class="text-sm text-muted">{{ t('Create a survey to get the link to share with employees.', 'Créez un sondage pour obtenir le lien à partager avec les employés.') }}</p>
+      <RouterLink to="/admin/sondages/nouveau" class="btn-primary"><Icon name="plus" :size="16" />{{ t('Create a survey', 'Créer un sondage') }}</RouterLink>
     </section>
 
     <template v-else>
       <!-- key figures -->
-      <section class="mt-6 grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Chiffres clés">
+      <section class="mt-6 grid grid-cols-2 gap-4 xl:grid-cols-4" :aria-label="t('Key figures', 'Chiffres clés')">
         <article class="panel p-4 sm:p-5">
-          <h2 class="text-[0.8125rem] font-medium text-muted">Votes reçus</h2>
+          <h2 class="text-[0.8125rem] font-medium text-muted">{{ t('Votes received', 'Votes reçus') }}</h2>
           <p class="num mt-2.5 text-[1.75rem] font-semibold leading-none tracking-[-0.02em]">{{ votes.length }}</p>
-          <p class="mt-2.5 text-xs text-muted">{{ todayCount ? `+${todayCount} aujourd’hui` : 'Aucun aujourd’hui' }}</p>
+          <p class="mt-2.5 text-xs text-muted">{{ todayCount ? t('+{n} today', '+{n} aujourd’hui', { n: todayCount }) : t('None today', 'Aucun aujourd’hui') }}</p>
         </article>
         <article class="panel p-4 sm:p-5">
-          <h2 class="text-[0.8125rem] font-medium text-muted">Participation</h2>
+          <h2 class="text-[0.8125rem] font-medium text-muted">{{ t('Turnout', 'Participation') }}</h2>
           <p class="num mt-2.5 text-[1.75rem] font-semibold leading-none tracking-[-0.02em]">{{ rate }}<span class="text-lg font-medium text-muted">&nbsp;%</span></p>
           <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden="true">
             <div class="h-full rounded-full bg-navy transition-[width] duration-700 ease-out-expo" :style="{ width: Math.min(rate, 100) + '%' }" />
           </div>
-          <p class="num mt-2 text-xs text-muted">{{ votes.length }} sur {{ voters.length }} employés</p>
+          <p class="num mt-2 text-xs text-muted">{{ t('{a} of {b} employees', '{a} sur {b} employés', { a: votes.length, b: voters.length }) }}</p>
         </article>
         <article class="panel p-4 sm:p-5">
-          <h2 class="text-[0.8125rem] font-medium text-muted">Points distribués</h2>
-          <p class="num mt-2.5 text-[1.75rem] font-semibold leading-none tracking-[-0.02em]">{{ totalPts.toLocaleString('fr-FR') }}<span class="text-lg font-medium text-muted">&nbsp;pts</span></p>
-          <p class="num mt-2.5 text-xs text-muted">{{ counted.length }} note{{ counted.length > 1 ? 's' : '' }} sur {{ criteria.length }} critères</p>
+          <h2 class="text-[0.8125rem] font-medium text-muted">{{ t('Points given', 'Points distribués') }}</h2>
+          <p class="num mt-2.5 text-[1.75rem] font-semibold leading-none tracking-[-0.02em]">{{ totalPts.toLocaleString(locale()) }}<span class="text-lg font-medium text-muted">&nbsp;pts</span></p>
+          <p class="num mt-2.5 text-xs text-muted">{{ t('{n} score{s} across {c} criteria', '{n} note{s} sur {c} critères', { n: counted.length, s: pl(counted.length), c: criteria.length }) }}</p>
         </article>
         <article class="panel p-4 sm:p-5">
-          <h2 class="text-[0.8125rem] font-medium text-muted">À relancer</h2>
+          <h2 class="text-[0.8125rem] font-medium text-muted">{{ t('To remind', 'À relancer') }}</h2>
           <p class="num mt-2.5 text-[1.75rem] font-semibold leading-none tracking-[-0.02em]">{{ missing.length }}</p>
-          <a href="#relances" class="mt-2.5 inline-block text-xs font-medium text-navy hover:underline">{{ missing.length ? 'Voir la liste' : 'Tout le monde a voté' }}</a>
+          <a href="#relances" class="mt-2.5 inline-block text-xs font-medium text-navy hover:underline">{{ missing.length ? t('See the list', 'Voir la liste') : t('Everyone has voted', 'Tout le monde a voté') }}</a>
         </article>
       </section>
 
@@ -145,12 +146,12 @@ function exportMissing() {
       <section class="panel mt-4 p-4 sm:p-6">
         <div class="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 class="h-sec">Participation dans le temps</h2>
-            <p class="num mt-1 text-2xl font-semibold tracking-[-0.02em]">{{ votes.length }} vote{{ votes.length > 1 ? 's' : '' }}<span class="text-base font-medium text-muted"> · {{ rate }}&nbsp;% des employés</span></p>
+            <h2 class="h-sec">{{ t('Turnout over time', 'Participation dans le temps') }}</h2>
+            <p class="num mt-1 text-2xl font-semibold tracking-[-0.02em]">{{ votes.length }} vote{{ pl(votes.length) }}<span class="text-base font-medium text-muted"> · {{ t('{r} % of employees', '{r} % des employés', { r: rate }) }}</span></p>
           </div>
           <p class="flex items-center gap-4 text-xs text-muted" aria-hidden="true">
-            <span class="inline-flex items-center gap-1.5"><span class="h-0.5 w-4 rounded-full bg-navy" />Votes cumulés</span>
-            <span class="inline-flex items-center gap-1.5"><span class="w-4 border-t border-dashed border-[#a3abb6]" />Objectif</span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-0.5 w-4 rounded-full bg-navy" />{{ t('Cumulative votes', 'Votes cumulés') }}</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-4 border-t border-dashed border-[#a3abb6]" />{{ t('Target', 'Objectif') }}</span>
           </p>
         </div>
         <ParticipationChart class="mt-6" :votes="votes.map(v => v.created_at)" :start="start" :end="end" :total="voters.length" />
@@ -160,8 +161,8 @@ function exportMissing() {
       <div class="mt-4 grid gap-4 xl:grid-cols-2">
         <section class="panel overflow-hidden">
           <div class="flex items-center justify-between border-b border-line px-5 py-3.5">
-            <h2 class="h-sec">Classement</h2>
-            <RouterLink to="/admin/classement" class="text-[0.8125rem] font-medium text-navy hover:underline">Voir tout</RouterLink>
+            <h2 class="h-sec">{{ t('Ranking', 'Classement') }}</h2>
+            <RouterLink to="/admin/classement" class="text-[0.8125rem] font-medium text-navy hover:underline">{{ t('See all', 'Voir tout') }}</RouterLink>
           </div>
           <ol v-if="top.length" class="divide-y divide-line">
             <li v-for="(r, i) in top" :key="r.employee.id">
@@ -171,7 +172,7 @@ function exportMissing() {
                 <Avatar :name="r.employee.name" size="sm" />
                 <span class="min-w-0 flex-1">
                   <span class="block truncate text-sm font-medium">{{ r.employee.name }}</span>
-                  <span class="block truncate text-xs text-muted">{{ r.employee.department ?? '—' }} · {{ r.votes }} vote{{ r.votes > 1 ? 's' : '' }}</span>
+                  <span class="block truncate text-xs text-muted">{{ r.employee.department ?? '—' }} · {{ r.votes }} vote{{ pl(r.votes) }}</span>
                 </span>
                 <span class="hidden h-1.5 w-20 overflow-hidden rounded-full bg-line sm:block" aria-hidden="true">
                   <span class="block h-full rounded-full" :class="i === 0 ? 'bg-momo' : 'bg-navy'" :style="{ width: (r.points / Math.max(top[0].points, 1)) * 100 + '%' }" />
@@ -180,13 +181,13 @@ function exportMissing() {
               </RouterLink>
             </li>
           </ol>
-          <p v-else class="px-5 py-8 text-center text-sm text-muted">Le classement apparaîtra après les premiers votes.</p>
+          <p v-else class="px-5 py-8 text-center text-sm text-muted">{{ t('The ranking will appear after the first votes.', 'Le classement apparaîtra après les premiers votes.') }}</p>
         </section>
 
         <section class="panel overflow-hidden">
           <div class="flex items-center justify-between border-b border-line px-5 py-3.5">
-            <h2 class="h-sec">Points par critère</h2>
-            <span class="text-[0.8125rem] text-muted">cumul</span>
+            <h2 class="h-sec">{{ t('Points by criterion', 'Points par critère') }}</h2>
+            <span class="text-[0.8125rem] text-muted">{{ t('total', 'cumul') }}</span>
           </div>
           <ul v-if="criteria.length" class="space-y-3.5 px-5 py-4">
             <li v-for="x in criteria" :key="x.c.id">
@@ -200,7 +201,7 @@ function exportMissing() {
               </div>
             </li>
           </ul>
-          <p v-else class="px-5 py-8 text-center text-sm text-muted">Ce sondage n’a pas de critère.</p>
+          <p v-else class="px-5 py-8 text-center text-sm text-muted">{{ t('This survey has no criteria.', 'Ce sondage n’a pas de critère.') }}</p>
         </section>
       </div>
 
@@ -208,30 +209,30 @@ function exportMissing() {
       <div class="mt-4 grid gap-4 xl:grid-cols-2">
         <section class="panel overflow-hidden">
           <div class="flex items-center justify-between border-b border-line px-5 py-3.5">
-            <h2 class="h-sec">Votes récents</h2>
-            <RouterLink to="/admin/votes" class="text-[0.8125rem] font-medium text-navy hover:underline">Voir tout</RouterLink>
+            <h2 class="h-sec">{{ t('Recent votes', 'Votes récents') }}</h2>
+            <RouterLink to="/admin/votes" class="text-[0.8125rem] font-medium text-navy hover:underline">{{ t('See all', 'Voir tout') }}</RouterLink>
           </div>
           <ul v-if="recent.length" class="divide-y divide-line">
             <li v-for="v in recent" :key="v.id" class="flex items-center gap-3 px-5 py-2.5">
               <Avatar :name="names.get(v.voter_employee_id) ?? '?'" size="sm" />
               <p class="line-clamp-2 min-w-0 flex-1 text-sm sm:truncate">
-                <span class="font-medium">{{ names.get(v.voter_employee_id) ?? 'Employé supprimé' }}</span>
-                <span class="text-muted"> a évalué </span>
+                <span class="font-medium">{{ names.get(v.voter_employee_id) ?? t('Deleted employee', 'Employé supprimé') }}</span>
+                <span class="text-muted"> {{ t('rated', 'a évalué') }} </span>
                 <RouterLink :to="`/admin/employes/${v.target_employee_id}`" class="font-medium hover:text-navy">{{ names.get(v.target_employee_id) ?? '—' }}</RouterLink>
               </p>
               <span class="num shrink-0 text-sm font-medium">{{ pts(votePts(v.id)) }}</span>
               <time class="hidden w-20 shrink-0 text-right text-xs text-muted sm:block" :datetime="v.created_at">{{ timeAgo(v.created_at) }}</time>
             </li>
           </ul>
-          <p v-else class="px-5 py-8 text-center text-sm text-muted">Pas encore de vote.</p>
+          <p v-else class="px-5 py-8 text-center text-sm text-muted">{{ t('No votes yet.', 'Pas encore de vote.') }}</p>
         </section>
 
         <section id="relances" class="panel scroll-mt-24 overflow-hidden">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3">
-            <h2 class="h-sec">Pas encore voté <span class="num ml-1 font-normal text-muted">{{ missing.length }}</span></h2>
+            <h2 class="h-sec">{{ t('Not voted yet', 'Pas encore voté') }} <span class="num ml-1 font-normal text-muted">{{ missing.length }}</span></h2>
             <div v-if="missing.length" class="flex gap-1.5">
-              <button class="btn-quiet h-8 px-2.5 text-[0.8125rem]" @click="copyEmails"><Icon name="mail" :size="15" />Copier les emails</button>
-              <button class="btn-icon" aria-label="Exporter en CSV" title="Exporter en CSV" @click="exportMissing"><Icon name="download" :size="16" /></button>
+              <button class="btn-quiet h-8 px-2.5 text-[0.8125rem]" @click="copyEmails"><Icon name="mail" :size="15" />{{ t('Copy emails', 'Copier les emails') }}</button>
+              <button class="btn-icon" :aria-label="t('Export as CSV', 'Exporter en CSV')" :title="t('Export as CSV', 'Exporter en CSV')" @click="exportMissing"><Icon name="download" :size="16" /></button>
             </div>
           </div>
           <ul v-if="missing.length" class="max-h-[22.5rem] divide-y divide-line overflow-y-auto">
@@ -244,7 +245,7 @@ function exportMissing() {
               <span class="hidden truncate text-xs text-muted sm:block">{{ e.department ?? '' }}</span>
             </li>
           </ul>
-          <p v-else class="px-5 py-8 text-center text-sm text-muted">Tout le monde a voté.</p>
+          <p v-else class="px-5 py-8 text-center text-sm text-muted">{{ t('Everyone has voted.', 'Tout le monde a voté.') }}</p>
         </section>
       </div>
     </template>

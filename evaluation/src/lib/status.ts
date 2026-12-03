@@ -1,4 +1,5 @@
 import type { Survey } from './types'
+import { locale, t } from './i18n'
 
 export type SurveyStatus = 'scheduled' | 'open' | 'closed'
 
@@ -9,11 +10,12 @@ export function surveyStatus(s: Pick<Survey, 'active' | 'starts_at' | 'ends_at'>
   return 'open'
 }
 
-export const STATUS_LABEL: Record<SurveyStatus, string> = { scheduled: 'Programmé', open: 'Ouvert', closed: 'Clôturé' }
+export const statusLabel = (st: SurveyStatus) =>
+  ({ scheduled: t('Scheduled', 'Programmé'), open: t('Open', 'Ouvert'), closed: t('Closed', 'Clôturé') })[st]
 
 export function fmtDate(iso: string | null | undefined, withTime = true) {
   if (!iso) return '—'
-  return new Date(iso).toLocaleString('fr-FR', withTime
+  return new Date(iso).toLocaleString(locale(), withTime
     ? { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }
     : { day: 'numeric', month: 'long', year: 'numeric' })
 }

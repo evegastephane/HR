@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { t } from './i18n'
 
 export const toasts = ref<{ id: number; text: string; tone: 'ok' | 'bad' }[]>([])
 let n = 0
@@ -16,7 +17,7 @@ export async function attempt(fn: () => Promise<unknown>, ok?: string) {
     if (ok) toast(ok)
     return true
   } catch (e: any) {
-    toast(e?.message || 'L’opération a échoué.', 'bad')
+    toast(e?.message || t('The operation failed.', 'L’opération a échoué.'), 'bad')
     return false
   }
 }

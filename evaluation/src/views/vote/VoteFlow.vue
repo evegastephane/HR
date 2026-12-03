@@ -6,6 +6,8 @@ import Icon from '../../components/Icon.vue'
 import StageHeader from '../../components/StageHeader.vue'
 import ScorePicker from '../../components/ScorePicker.vue'
 import { fmtDate } from '../../lib/status'
+import LangToggle from '../../components/LangToggle.vue'
+import { t } from '../../lib/i18n'
 
 const props = defineProps<{ id?: string }>()
 
@@ -75,7 +77,7 @@ function focusStep() {
 async function submitEmail() {
   emailError.value = ''
   const value = email.value.trim()
-  if (!/^\S+@\S+\.\S+$/.test(value)) { emailError.value = 'Saisissez une adresse email valide, par ex. prenom.nom@entreprise.com.'; return }
+  if (!/^\S+@\S+\.\S+$/.test(value)) { emailError.value = t('Enter a valid email address, e.g. firstname.lastname@company.com.', 'Saisissez une adresse email valide, par ex. prenom.nom@entreprise.com.'); return }
   checking.value = true
   try {
     const res = await api.checkVoter(survey.value!.id, value)
@@ -83,17 +85,17 @@ async function submitEmail() {
       voterName.value = res.name
       go('who')
     } else if (res.reason === 'unknown') {
-      emailError.value = 'Cet email ne figure pas dans la liste des employés. Vérifiez l’orthographe ou contactez les RH.'
+      emailError.value = t('This email is not on the employee list. Check the spelling or contact HR.', 'Cet email ne figure pas dans la liste des employés. Vérifiez l’orthographe ou contactez les RH.')
     } else if (res.reason === 'already') {
       voterName.value = res.name ?? ''
       emailError.value = 'already'
     } else if (res.reason === 'notyet') {
-      emailError.value = 'Le vote n’est pas encore ouvert.'
+      emailError.value = t('Voting is not open yet.', 'Le vote n’est pas encore ouvert.')
     } else {
-      emailError.value = 'Ce sondage est clôturé.'
+      emailError.value = t('This survey is closed.', 'Ce sondage est clôturé.')
     }
   } catch {
-    emailError.value = 'Connexion impossible. Vérifiez votre réseau et réessayez.'
+    emailError.value = t('Could not connect. Check your network and try again.', 'Connexion impossible. Vérifiez votre réseau et réessayez.')
   } finally {
     checking.value = false
   }
@@ -144,11 +146,11 @@ async function submit() {
     const res = await api.submitVote(survey.value!.id, email.value, target.value!.id,
       criteria.value.map(c => ({ criterion_id: c.id, stars: stars.value[c.id] })))
     if (res.ok) go('done')
-    else if (res.reason === 'already') submitError.value = 'Un vote a déjà été enregistré avec cet email pour ce sondage.'
-    else if (res.reason === 'scores') submitError.value = 'Les critères ont changé entre-temps. Rechargez la page pour recommencer.'
-    else submitError.value = 'Le vote n’a pas pu être enregistré. Réessayez.'
+    else if (res.reason === 'already') submitError.value = t('A vote has already been recorded with this email for this survey.', 'Un vote a déjà été enregistré avec cet email pour ce sondage.')
+    else if (res.reason === 'scores') submitError.value = t('The criteria changed in the meantime. Reload the page to start again.', 'Les critères ont changé entre-temps. Rechargez la page pour recommencer.')
+    else submitError.value = t('Your vote could not be saved. Try again.', 'Le vote n’a pas pu être enregistré. Réessayez.')
   } catch {
-    submitError.value = 'Connexion impossible. Votre vote n’est pas encore envoyé : réessayez.'
+    submitError.value = t('Could not connect. Your vote has not been sent yet: try again.', 'Connexion impossible. Votre vote n’est pas encore envoyé : réessayez.')
   } finally {
     submitting.value = false
   }
@@ -164,7 +166,8 @@ const initials = (n: string) => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('
 
 <template>
   <main class="stage" @keydown="onKey">
-    <div class="stage-inner flex flex-col">
+    <div class="stage-inner relative flex flex-col">
+      <LangToggle tone="dark" class="absolute right-3 top-3 z-20 sm:right-5 sm:top-5" />
       <StageHeader />
 
       <!-- progress -->
@@ -183,18 +186,18 @@ const initials = (n: string) => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('
         <!-- loading / unavailable -->
         <div v-if="loading" class="m-auto flex items-center gap-3 text-mist">
           <span class="size-5 animate-spin rounded-full border-2 border-mist/40 border-t-momo" />
-          Chargement du sondage…
+          {{ t('Loading the survey…', 'Chargement du sondage…') }}
         </div>
 
         <div v-else-if="loadError" class="my-auto text-center">
           <h1 class="yellow-title text-[2.6rem] leading-[0.92] sm:text-7xl lg:text-8xl lg:leading-[0.88]">Fintech<br />HR Day</h1>
           <p class="tagline tagline-ruled mt-4 justify-center text-lg sm:text-2xl">“It’s All About You”</p>
           <p class="mx-auto mt-8 max-w-sm text-lg leading-relaxed text-mist">
-            <template v-if="loadError === 'notyet'">Le vote ouvrira le {{ fmtDate(survey?.starts_at) }}. Revenez à ce moment-là.</template>
-            <template v-else-if="loadError === 'closed'">Ce sondage est clôturé. Merci à toutes celles et ceux qui ont voté.</template>
-            <template v-else-if="loadError === 'network'">Impossible de joindre le serveur. Vérifiez votre connexion puis rechargez la page.</template>
-            <template v-else-if="loadError === 'empty'">Ce sondage n’a pas encore de critères. Revenez un peu plus tard.</template>
-            <template v-else>Aucun sondage n’est ouvert pour le moment. Utilisez le lien envoyé par les RH.</template>
+            <template v-if="loadError === 'notyet'">{{ t('Voting opens on {d}. Come back then.', 'Le vote ouvrira le {d}. Revenez à ce moment-là.', { d: fmtDate(survey?.starts_at) }) }}</template>
+            <template v-else-if="loadError === 'closed'">{{ t('This survey is closed. Thank you to everyone who voted.', 'Ce sondage est clôturé. Merci à toutes celles et ceux qui ont voté.') }}</template>
+            <template v-else-if="loadError === 'network'">{{ t('Cannot reach the server. Check your connection, then reload the page.', 'Impossible de joindre le serveur. Vérifiez votre connexion puis rechargez la page.') }}</template>
+            <template v-else-if="loadError === 'empty'">{{ t('This survey has no criteria yet. Come back a little later.', 'Ce sondage n’a pas encore de critères. Revenez un peu plus tard.') }}</template>
+            <template v-else>{{ t('No survey is open right now. Use the link sent by HR.', 'Aucun sondage n’est ouvert pour le moment. Utilisez le lien envoyé par les RH.') }}</template>
           </p>
         </div>
 
@@ -205,30 +208,32 @@ const initials = (n: string) => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('
             <h1 class="yellow-title text-[2.6rem] leading-[0.92] sm:text-7xl lg:text-8xl lg:leading-[0.88]">Fintech<br />HR Day</h1>
             <p class="tagline mt-3 text-xl sm:text-2xl lg:mt-5 lg:text-[1.75rem] lg:tagline-ruled">“It’s All About You”</p>
             <p class="mt-6 max-w-md text-[1.05rem] leading-relaxed text-mist lg:mt-8 lg:text-lg">
-              Mettez en lumière un collègue. Notez-le sur {{ criteria.length }}&nbsp;critères, en moins d’une minute.
+              {{ t('Put a colleague in the spotlight. Rate them on {n} criteria in under a minute.', 'Mettez en lumière un collègue. Notez-le sur {n} critères, en moins d’une minute.', { n: criteria.length }) }}
             </p>
             <p v-if="survey?.ends_at" class="mt-3 flex items-center gap-2 text-sm text-mist">
               <Icon name="clock" :size="16" class="text-momo" />
-              <span>Vote ouvert jusqu’au <strong class="font-semibold text-white">{{ fmtDate(survey.ends_at) }}</strong></span>
+              <span>{{ t('Voting open until', 'Vote ouvert jusqu’au') }} <strong class="font-semibold text-white">{{ fmtDate(survey.ends_at) }}</strong></span>
             </p>
 
             <div class="mt-8 w-full lg:mt-10 lg:max-w-xl lg:text-left">
-              <label for="email" class="block text-sm font-semibold">Votre email professionnel</label>
+              <label for="email" class="block text-sm font-semibold">{{ t('Your work email', 'Votre email professionnel') }}</label>
               <div class="mt-2 lg:flex lg:gap-3">
                 <input id="email" v-model="email" data-autofocus type="email" inputmode="email" autocomplete="email"
-                       placeholder="prenom.nom@entreprise.com" class="field-dark lg:flex-1"
+                       :placeholder="t('firstname.lastname@company.com', 'prenom.nom@entreprise.com')" class="field-dark lg:flex-1"
                        :aria-invalid="!!emailError" aria-describedby="email-msg" />
                 <!-- desktop: the action sits right next to the field -->
                 <button class="btn-momo hidden shrink-0 lg:inline-flex" :disabled="checking || !email.trim()">
                   <span v-if="checking" class="size-4 animate-spin rounded-full border-2 border-ink/30 border-t-ink" />
-                  {{ checking ? 'Vérification…' : 'Suivant' }}
+                  {{ checking ? t('Checking…', 'Vérification…') : t('Next', 'Suivant') }}
                   <Icon v-if="!checking" name="arrowRight" />
                 </button>
               </div>
               <div id="email-msg" aria-live="polite">
                 <p v-if="emailError === 'already'" class="mt-3 flex gap-2.5 rounded-xl bg-white/10 p-3.5 text-sm leading-relaxed">
                   <Icon name="check" class="mt-0.5 text-momo" />
-                  <span>{{ voterName ? voterName.split(' ')[0] + ', vous' : 'Vous' }} avez déjà voté pour ce sondage. Merci pour votre participation&nbsp;!</span>
+                  <span>{{ voterName
+                    ? t('{name}, you have already voted in this survey. Thank you for taking part!', '{name}, vous avez déjà voté pour ce sondage. Merci pour votre participation !', { name: voterName.split(' ')[0] })
+                    : t('You have already voted in this survey. Thank you for taking part!', 'Vous avez déjà voté pour ce sondage. Merci pour votre participation !') }}</span>
                 </p>
                 <p v-else-if="emailError" class="mt-3 flex gap-2.5 text-sm leading-relaxed text-[#ffb3d1]">
                   <Icon name="alert" class="mt-0.5" :size="18" />{{ emailError }}
@@ -240,7 +245,7 @@ const initials = (n: string) => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('
             <div class="mt-auto pt-8 lg:hidden">
               <button class="btn-momo w-full sm:w-auto sm:min-w-48" :disabled="checking || !email.trim()">
                 <span v-if="checking" class="size-4 animate-spin rounded-full border-2 border-ink/30 border-t-ink" />
-                {{ checking ? 'Vérification…' : 'Suivant' }}
+                {{ checking ? t('Checking…', 'Vérification…') : t('Next', 'Suivant') }}
                 <Icon v-if="!checking" name="arrowRight" />
               </button>
             </div>
@@ -248,13 +253,13 @@ const initials = (n: string) => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('
 
           <!-- 2. who -->
           <div v-else-if="step === 'who'" key="who" class="flex flex-1 flex-col lg:flex-none">
-            <p class="text-mist">Bonjour {{ firstName }},</p>
-            <h1 class="yellow-title mt-1 text-3xl leading-tight sm:text-5xl">Pour qui souhaitez-vous voter&nbsp;?</h1>
-            <p class="mt-2 text-sm text-mist">Saisissez son nom, puis sélectionnez-le dans la liste.</p>
+            <p class="text-mist">{{ t('Hello {name},', 'Bonjour {name},', { name: firstName }) }}</p>
+            <h1 class="yellow-title mt-1 text-3xl leading-tight sm:text-5xl">{{ t('Who would you like to vote for?', 'Pour qui souhaitez-vous voter ?') }}</h1>
+            <p class="mt-2 text-sm text-mist">{{ t('Type their name, then select them from the list.', 'Saisissez son nom, puis sélectionnez-le dans la liste.') }}</p>
 
             <div class="relative mt-6">
               <Icon name="search" class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-mist" />
-              <input v-model="query" data-autofocus type="search" placeholder="Tapez un nom…" aria-label="Rechercher un collègue"
+              <input v-model="query" data-autofocus type="search" :placeholder="t('Type a name…', 'Tapez un nom…')" :aria-label="t('Search for a colleague', 'Rechercher un collègue')"
                      autocomplete="off" class="field-dark pl-12" />
             </div>
 
@@ -265,11 +270,11 @@ const initials = (n: string) => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('
                 <span class="block truncate font-bold">{{ target.name }}</span>
                 <span v-if="target.department" class="block truncate text-sm text-ink/70">{{ target.department }}</span>
               </span>
-              <button type="button" class="rounded-lg p-2 hover:bg-ink/10" aria-label="Changer de collègue" @click="target = null"><Icon name="x" :size="18" /></button>
+              <button type="button" class="rounded-lg p-2 hover:bg-ink/10" :aria-label="t('Change colleague', 'Changer de collègue')" @click="target = null"><Icon name="x" :size="18" /></button>
             </div>
 
             <!-- names appear only while typing -->
-            <ul v-if="query.trim().length >= 2" class="mt-3 -mx-1 px-1 py-1" role="listbox" aria-label="Collègues">
+            <ul v-if="query.trim().length >= 2" class="mt-3 -mx-1 px-1 py-1" role="listbox" :aria-label="t('Colleagues', 'Collègues')">
               <li v-for="p in results" :key="p.id">
                 <button type="button" role="option" :aria-selected="target?.id === p.id" @click="choose(p)"
                         class="flex w-full items-center gap-3.5 rounded-2xl px-3 py-2.5 text-left transition duration-200 hover:bg-white/10">
@@ -281,14 +286,14 @@ const initials = (n: string) => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('
                 </button>
               </li>
               <li v-if="!results.length && !searching" class="px-3 py-6 text-center text-mist">
-                Aucun collègue éligible ne correspond à «&nbsp;{{ query.trim() }}&nbsp;».
+                {{ t('No eligible colleague matches “{q}”.', 'Aucun collègue éligible ne correspond à « {q} ».', { q: query.trim() }) }}
               </li>
             </ul>
-            <p v-else-if="!target && query.trim().length === 1" class="mt-4 text-sm text-mist">Encore une lettre…</p>
+            <p v-else-if="!target && query.trim().length === 1" class="mt-4 text-sm text-mist">{{ t('One more letter…', 'Encore une lettre…') }}</p>
 
             <div class="mt-auto flex items-center justify-between gap-3 pt-6 lg:mt-10">
-              <button type="button" class="btn-ghost-light" @click="go('email', true)"><Icon name="arrowLeft" />Retour</button>
-              <button type="button" class="btn-momo" :disabled="!target" @click="startRating">Suivant<Icon name="arrowRight" /></button>
+              <button type="button" class="btn-ghost-light" @click="go('email', true)"><Icon name="arrowLeft" />{{ t('Back', 'Retour') }}</button>
+              <button type="button" class="btn-momo" :disabled="!target" @click="startRating">{{ t('Next', 'Suivant') }}<Icon name="arrowRight" /></button>
             </div>
           </div>
 
@@ -307,42 +312,42 @@ const initials = (n: string) => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('
 
             <div class="flex items-center justify-between gap-3">
               <button type="button" class="btn-ghost-light" @click="editingFromRecap ? go('recap', true) : prevCriterion()">
-                <Icon name="arrowLeft" />Retour
+                <Icon name="arrowLeft" />{{ t('Back', 'Retour') }}
               </button>
               <button type="button" class="btn-momo" :disabled="!stars[current.id]" @click="nextCriterion">
-                {{ editingFromRecap ? 'Valider' : 'Suivant' }}<Icon name="arrowRight" />
+                {{ editingFromRecap ? t('Confirm', 'Valider') : t('Next', 'Suivant') }}<Icon name="arrowRight" />
               </button>
             </div>
           </div>
 
           <!-- 4. recap -->
           <div v-else-if="step === 'recap'" key="recap" class="flex flex-1 flex-col lg:flex-none">
-            <h1 class="yellow-title text-3xl leading-tight sm:text-5xl">Récapitulatif</h1>
-            <p class="mt-2 text-mist">Votre évaluation de <strong class="text-white">{{ target!.name }}</strong></p>
+            <h1 class="yellow-title text-3xl leading-tight sm:text-5xl">{{ t('Summary', 'Récapitulatif') }}</h1>
+            <p class="mt-2 text-mist">{{ t('Your rating of', 'Votre évaluation de') }} <strong class="text-white">{{ target!.name }}</strong></p>
 
             <ul class="mt-6 divide-y divide-white/10 rounded-2xl bg-[#00243f]/65">
               <li v-for="(c, i) in criteria" :key="c.id" class="flex items-center gap-3 px-4 py-3">
                 <span class="min-w-0 flex-1 text-[0.95rem] font-semibold leading-snug">{{ c.label }}</span>
                 <span class="num inline-flex h-9 min-w-14 shrink-0 items-baseline justify-center rounded-xl bg-momo px-2 pt-1.5 text-lg font-extrabold leading-none text-ink">{{ stars[c.id] ?? '—' }}<span class="text-xs font-bold text-ink/60">/5</span></span>
                 <button type="button" class="rounded-lg p-2 text-mist transition hover:bg-white/10 hover:text-white"
-                        :aria-label="`Modifier ${c.label}`" @click="editCriterion(i)"><Icon name="edit" :size="18" /></button>
+                        :aria-label="t('Edit {c}', 'Modifier {c}', { c: c.label })" @click="editCriterion(i)"><Icon name="edit" :size="18" /></button>
               </li>
             </ul>
 
             <p class="mt-5 flex gap-2.5 text-sm leading-relaxed text-mist">
               <Icon name="alert" :size="18" class="mt-0.5 text-momo" />
-              Une fois envoyé, votre vote est définitif&nbsp;: vous ne pourrez plus voter pour ce sondage.
+              {{ t('Once sent, your vote is final: you will not be able to vote again in this survey.', 'Une fois envoyé, votre vote est définitif : vous ne pourrez plus voter pour ce sondage.') }}
             </p>
-            <p v-if="missingScore" role="alert" class="mt-3 text-sm text-[#ffb3d1]">Notez chaque critère avant d’envoyer (crayon pour modifier).</p>
+            <p v-if="missingScore" role="alert" class="mt-3 text-sm text-[#ffb3d1]">{{ t('Rate every criterion before sending (pencil to edit).', 'Notez chaque critère avant d’envoyer (crayon pour modifier).') }}</p>
             <p v-if="submitError" role="alert" class="mt-3 text-sm text-[#ffb3d1]">{{ submitError }}</p>
 
             <div class="mt-auto flex items-center justify-between gap-3 pt-8 lg:mt-10">
               <button type="button" class="btn-ghost-light" @click="critIndex = criteria.length - 1; go('rate', true)">
-                <Icon name="arrowLeft" />Retour
+                <Icon name="arrowLeft" />{{ t('Back', 'Retour') }}
               </button>
               <button type="button" class="btn-momo" :disabled="submitting || missingScore" @click="submit">
                 <span v-if="submitting" class="size-4 animate-spin rounded-full border-2 border-ink/30 border-t-ink" />
-                {{ submitting ? 'Envoi…' : 'Soumettre' }}<Icon v-if="!submitting" name="check" />
+                {{ submitting ? t('Sending…', 'Envoi…') : t('Submit', 'Soumettre') }}<Icon v-if="!submitting" name="check" />
               </button>
             </div>
           </div>
@@ -352,9 +357,9 @@ const initials = (n: string) => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('
             <div class="done-badge mx-auto grid size-24 place-items-center rounded-full bg-momo text-ink">
               <Icon name="check" :size="48" />
             </div>
-            <h1 class="yellow-title mt-8 text-4xl leading-tight sm:text-6xl">Merci {{ firstName }}&nbsp;!</h1>
+            <h1 class="yellow-title mt-8 text-4xl leading-tight sm:text-6xl">{{ t('Thank you, {name}!', 'Merci {name} !', { name: firstName }) }}</h1>
             <p class="mx-auto mt-4 max-w-sm text-lg text-mist">
-              Votre vote pour <strong class="text-white">{{ target!.name }}</strong> est enregistré.
+              {{ t('Your vote for', 'Votre vote pour') }} <strong class="text-white">{{ target!.name }}</strong> {{ t('has been recorded.', 'est enregistré.') }}
             </p>
             <p class="tagline tagline-ruled mt-10 justify-center text-xl">“It’s All About You”</p>
           </div>

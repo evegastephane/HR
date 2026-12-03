@@ -8,6 +8,7 @@ import Icon from '../../components/Icon.vue'
 import StateError from '../../components/StateError.vue'
 import PageHeader from '../../components/staff/PageHeader.vue'
 import Avatar from '../../components/staff/Avatar.vue'
+import { locale, t } from '../../lib/i18n'
 
 const { data, loading, error, reload } = useSnapshot()
 const surveyId = ref('')
@@ -32,37 +33,36 @@ const missing = computed(() => data.value.employees.filter(e => e.active && !vot
 const showMissing = ref(useRoute().query.vue === 'manquants')
 
 async function reset(id: string, voter: string) {
-  if (!confirm(`Supprimer le vote de ${voter} ?
-
-Ses notes seront retirées du classement et il pourra revoter avec le même lien.`)) return
-  if (await attempt(() => api.remove('votes', { id }), `Vote de ${voter} supprimé : il peut revoter`)) reload()
+  if (!confirm(t('Delete {v}’s vote?\n\nTheir scores will be removed from the ranking and they can vote again with the same link.',
+    'Supprimer le vote de {v} ?\n\nSes notes seront retirées du classement et il pourra revoter avec le même lien.', { v: voter }))) return
+  if (await attempt(() => api.remove('votes', { id }), t('{v}’s vote deleted: they can vote again', 'Vote de {v} supprimé : il peut revoter', { v: voter }))) reload()
 }
 function exportMissing() {
-  downloadCsv('pas-encore-vote.csv', [['Nom', 'Email', 'Service'], ...missing.value.map(e => [e.name, e.email, e.department ?? ''])])
+  downloadCsv(t('not-voted-yet.csv', 'pas-encore-vote.csv'), [[t('Name', 'Nom'), 'Email', t('Department', 'Service')], ...missing.value.map(e => [e.name, e.email, e.department ?? ''])])
 }
 </script>
 
 <template>
   <div>
-    <PageHeader title="Votes" :description="`${voted.size} ont voté · ${missing.length} pas encore`">
-      <select v-model="surveyId" class="field w-auto max-w-[16rem]" aria-label="Sondage">
+    <PageHeader title="Votes" :description="t('{a} voted · {b} not yet', '{a} ont voté · {b} pas encore', { a: voted.size, b: missing.length })">
+      <select v-model="surveyId" class="field w-auto max-w-[16rem]" :aria-label="t('Survey', 'Sondage')">
         <option v-for="s in data.surveys" :key="s.id" :value="s.id">{{ s.title }}</option>
       </select>
     </PageHeader>
 
     <section class="panel mt-6 overflow-hidden">
       <div class="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
-        <div class="inline-flex rounded-lg bg-paper p-1" role="tablist" aria-label="Affichage">
+        <div class="inline-flex rounded-lg bg-paper p-1" role="tablist" :aria-label="t('View', 'Affichage')">
           <button role="tab" :aria-selected="!showMissing" class="h-7 rounded-md px-3 text-[0.8125rem] font-medium transition"
-                  :class="!showMissing ? 'bg-white text-ink shadow-[0_1px_2px_rgb(13_27_42_/_0.12)]' : 'text-muted hover:text-ink'" @click="showMissing = false">Votes <span class="num text-muted">{{ voted.size }}</span></button>
+                  :class="!showMissing ? 'bg-white text-ink shadow-[0_1px_2px_rgb(13_27_42_/_0.12)]' : 'text-muted hover:text-ink'" @click="showMissing = false">{{ t('Votes', 'Votes') }} <span class="num text-muted">{{ voted.size }}</span></button>
           <button role="tab" :aria-selected="showMissing" class="h-7 rounded-md px-3 text-[0.8125rem] font-medium transition"
-                  :class="showMissing ? 'bg-white text-ink shadow-[0_1px_2px_rgb(13_27_42_/_0.12)]' : 'text-muted hover:text-ink'" @click="showMissing = true">Pas encore voté <span class="num text-muted">{{ missing.length }}</span></button>
+                  :class="showMissing ? 'bg-white text-ink shadow-[0_1px_2px_rgb(13_27_42_/_0.12)]' : 'text-muted hover:text-ink'" @click="showMissing = true">{{ t('Not voted yet', 'Pas encore voté') }} <span class="num text-muted">{{ missing.length }}</span></button>
         </div>
         <div v-if="!showMissing" class="relative ml-auto w-full max-w-xs">
           <Icon name="search" :size="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-          <input v-model="q" type="search" class="field pl-9" placeholder="Votant ou personne évaluée" aria-label="Filtrer les votes" />
+          <input v-model="q" type="search" class="field pl-9" :placeholder="t('Voter or person rated', 'Votant ou personne évaluée')" :aria-label="t('Filter votes', 'Filtrer les votes')" />
         </div>
-        <button v-else class="btn-quiet ml-auto" :disabled="!missing.length" @click="exportMissing"><Icon name="download" :size="15" />Exporter</button>
+        <button v-else class="btn-quiet ml-auto" :disabled="!missing.length" @click="exportMissing"><Icon name="download" :size="15" />{{ t('Export', 'Exporter') }}</button>
       </div>
 
       <StateError v-if="error" class="m-4" :message="error" @retry="reload" />
@@ -74,26 +74,26 @@ function exportMissing() {
             <Avatar :name="e.name" size="sm" />
             <span class="min-w-0"><span class="block truncate text-sm font-medium">{{ e.name }}</span><span class="block truncate text-xs text-muted">{{ e.email }}</span></span>
           </li>
-          <li v-if="!missing.length" class="px-5 py-8 text-sm text-muted">Tout le monde a voté.</li>
+          <li v-if="!missing.length" class="px-5 py-8 text-sm text-muted">{{ t('Everyone has voted.', 'Tout le monde a voté.') }}</li>
         </ul>
       </div>
 
       <div v-else class="overflow-x-auto">
         <table class="table-x">
-          <thead><tr><th>Votant</th><th>A évalué</th><th class="text-right">Points donnés</th><th class="text-right">Quand</th><th class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th>{{ t('Voter', 'Votant') }}</th><th>{{ t('Rated', 'A évalué') }}</th><th class="text-right">{{ t('Points given', 'Points donnés') }}</th><th class="text-right">{{ t('When', 'Quand') }}</th><th class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
           <tbody>
             <tr v-for="r in rows" :key="r.id" class="transition-colors hover:bg-subtle">
               <td><span class="flex items-center gap-2.5 font-medium"><Avatar :name="r.voter" size="sm" /><span class="truncate">{{ r.voter }}</span></span></td>
               <td><RouterLink :to="`/admin/employes/${r.target_employee_id}`" class="hover:text-navy">{{ r.target }}</RouterLink></td>
               <td class="num text-right">{{ pts(r.points) }}</td>
-              <td class="whitespace-nowrap text-right text-xs text-muted"><time :datetime="r.created_at" :title="new Date(r.created_at).toLocaleString('fr-FR')">{{ timeAgo(r.created_at) }}</time></td>
+              <td class="whitespace-nowrap text-right text-xs text-muted"><time :datetime="r.created_at" :title="new Date(r.created_at).toLocaleString(locale())">{{ timeAgo(r.created_at) }}</time></td>
               <td class="text-right">
-                <button class="btn-quiet h-8 px-2.5 text-[0.8125rem] hover:border-bad/40 hover:text-bad" :aria-label="`Supprimer le vote de ${r.voter} pour qu’il revote`" @click="reset(r.id, r.voter)">
-                  <Icon name="rotate" :size="14" />Supprimer le vote
+                <button class="btn-quiet h-8 px-2.5 text-[0.8125rem] hover:border-bad/40 hover:text-bad" :aria-label="t('Delete {v}’s vote so they can vote again', 'Supprimer le vote de {v} pour qu’il revote', { v: r.voter })" @click="reset(r.id, r.voter)">
+                  <Icon name="rotate" :size="14" />{{ t('Delete vote', 'Supprimer le vote') }}
                 </button>
               </td>
             </tr>
-            <tr v-if="!rows.length"><td colspan="5" class="py-10 text-center text-muted">Aucun vote.</td></tr>
+            <tr v-if="!rows.length"><td colspan="5" class="py-10 text-center text-muted">{{ t('No votes.', 'Aucun vote.') }}</td></tr>
           </tbody>
         </table>
       </div>

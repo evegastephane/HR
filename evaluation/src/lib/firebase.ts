@@ -6,6 +6,8 @@
 // Votes keep their scores in a `scores` map; the `scores` table is derived from it.
 // Security lives in firebase/firestore.rules.
 import { initializeApp } from 'firebase/app'
+import { watchEffect } from 'vue'
+import { lang, t } from './i18n'
 import {
   createUserWithEmailAndPassword, getAuth, onAuthStateChanged, sendEmailVerification,
   sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updatePassword,
@@ -24,14 +26,15 @@ export interface FirebaseConfig {
   appId: string
 }
 
-const LOCKED = 'Ce sondage a déjà reçu des votes : il ne peut plus être modifié, seulement clôturé.'
+const LOCKED = () => t('This survey has already received votes: it can no longer be edited, only closed.', 'Ce sondage a déjà reçu des votes : il ne peut plus être modifié, seulement clôturé.')
 const now = () => new Date().toISOString()
 const lc = (e: string) => e.trim().toLowerCase()
 
 export function firebaseBackend(config: FirebaseConfig): Backend {
   const app = initializeApp(config)
   const auth = getAuth(app)
-  auth.languageCode = 'fr'
+  // Firebase's own emails (confirmation, password reset) follow the chosen language
+  watchEffect(() => { auth.languageCode = lang.value })
   const db = getFirestore(app)
   const authReady = new Promise<void>(res => { const un = onAuthStateChanged(auth, () => { un(); res() }) })
 
@@ -39,8 +42,8 @@ export function firebaseBackend(config: FirebaseConfig): Backend {
   const ref = (t: string, id: string) => doc(db, t, id)
   const friendly = (e: any): Error => {
     const c = String(e?.code ?? '')
-    if (c.includes('permission-denied')) return new Error('Action refusée : vous n’avez pas les droits nécessaires.')
-    if (c.includes('unavailable') || c.includes('network')) return new Error('Connexion impossible. Vérifiez votre réseau.')
+    if (c.includes('permission-denied')) return new Error(t('Action refused: you do not have the required rights.', 'Action refusée : vous n’avez pas les droits nécessaires.'))
+    if (c.includes('unavailable') || c.includes('network')) return new Error(t('Could not connect. Check your network.', 'Connexion impossible. Vérifiez votre réseau.'))
     return e instanceof Error ? e : new Error(String(e))
   }
 
@@ -194,7 +197,7 @@ export function firebaseBackend(config: FirebaseConfig): Backend {
     async insert(table, rows) {
       try {
         if (table === 'criteria' || table === 'survey_exclusions')
-          for (const r of rows as any[]) if (await hasVotes(r.survey_id)) throw new Error(LOCKED)
+          for (const r of rows as any[]) if (await hasVotes(r.survey_id)) throw new Error(LOCKED())
         const created: any[] = []
         for (const r of rows as any[]) {
           const row: any = { ...r }
@@ -204,9 +207,9 @@ export function firebaseBackend(config: FirebaseConfig): Backend {
             row.email = lc(row.email)
             row.active ??= true
             row.department ??= null
-            if ((await getDoc(ref('voters', row.email))).exists()) throw new Error(`L’email ${row.email} existe déjà.`)
+            if ((await getDoc(ref('voters', row.email))).exists()) throw new Error(t('The email {e} already exists.', 'L’email {e} existe déjà.', { e: row.email }))
           }
-          if (table === 'staff' && (await getDoc(ref('staff', row.email))).exists()) throw new Error('Cet accès existe déjà.')
+          if (table === 'staff' && (await getDoc(ref('staff', row.email))).exists()) throw new Error(t('This access already exists.', 'Cet accès existe déjà.'))
           const id = idOf(table, row) ?? doc(col(table)).id
           const { id: _drop, ...data } = row
           const batch = writeBatch(db)
@@ -225,13 +228,13 @@ export function firebaseBackend(config: FirebaseConfig): Backend {
       try {
         const hits = await findRefs(table, key as any)
         for (const h of hits) {
-          if (table === 'criteria' && await hasVotes(h.data.survey_id)) throw new Error(LOCKED)
-          if (table === 'surveys' && ('title' in (patch as any) || 'starts_at' in (patch as any)) && await hasVotes(h.data.id)) throw new Error(LOCKED)
+          if (table === 'criteria' && await hasVotes(h.data.survey_id)) throw new Error(LOCKED())
+          if (table === 'surveys' && ('title' in (patch as any) || 'starts_at' in (patch as any)) && await hasVotes(h.data.id)) throw new Error(LOCKED())
           const p: any = { ...patch }
           if (table === 'employees' && p.email) {
             p.email = lc(p.email)
             if (p.email !== h.data.email && (await getDoc(ref('voters', p.email))).exists())
-              throw new Error(`L’email ${p.email} est déjà utilisé par un autre employé.`)
+              throw new Error(t('The email {e} is already used by another employee.', 'L’email {e} est déjà utilisé par un autre employé.', { e: p.email }))
           }
           const batch = writeBatch(db)
           batch.update(h.ref, p)
@@ -251,7 +254,7 @@ export function firebaseBackend(config: FirebaseConfig): Backend {
       try {
         const hits = await findRefs(table, key as any)
         for (const h of hits) {
-          if ((table === 'criteria' || table === 'survey_exclusions') && await hasVotes(h.data.survey_id)) throw new Error(LOCKED)
+          if ((table === 'criteria' || table === 'survey_exclusions') && await hasVotes(h.data.survey_id)) throw new Error(LOCKED())
           const refs: DocumentReference[] = [h.ref]
           if (table === 'votes') refs.push(ref('ballots', h.ref.id))
           if (table === 'surveys') {
@@ -288,14 +291,14 @@ export function firebaseBackend(config: FirebaseConfig): Backend {
         if (!cred.user.emailVerified) {
           await sendEmailVerification(cred.user, { url: `${location.origin}/admin/connexion` }).catch(() => {})
           await signOut(auth)
-          throw Object.assign(new Error('Confirmez d’abord votre email : un lien de confirmation vient de vous être renvoyé.'), { code: 'unverified' })
+          throw Object.assign(new Error(t('Confirm your email first: a confirmation link has just been sent to you again.', 'Confirmez d’abord votre email : un lien de confirmation vient de vous être renvoyé.')), { code: 'unverified' })
         }
       } catch (e: any) {
         const c = String(e?.code ?? '')
         if (c === 'unverified') throw e
         if (c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found') || c.includes('invalid-email'))
-          throw new Error('Email ou mot de passe incorrect.')
-        if (c.includes('too-many-requests')) throw new Error('Trop de tentatives. Patientez quelques minutes puis réessayez.')
+          throw new Error(t('Incorrect email or password.', 'Email ou mot de passe incorrect.'))
+        if (c.includes('too-many-requests')) throw new Error(t('Too many attempts. Wait a few minutes, then try again.', 'Trop de tentatives. Patientez quelques minutes puis réessayez.'))
         throw friendly(e)
       }
     },
@@ -307,8 +310,8 @@ export function firebaseBackend(config: FirebaseConfig): Backend {
         return { needsConfirmation: true }
       } catch (e: any) {
         const c = String(e?.code ?? '')
-        if (c.includes('email-already-in-use')) throw new Error('Un compte existe déjà pour cet email : connectez-vous ou utilisez « Mot de passe oublié ».')
-        if (c.includes('weak-password')) throw new Error('Mot de passe trop faible : au moins 8 caractères.')
+        if (c.includes('email-already-in-use')) throw new Error(t('An account already exists for this email: sign in or use “Forgot password”.', 'Un compte existe déjà pour cet email : connectez-vous ou utilisez « Mot de passe oublié ».'))
+        if (c.includes('weak-password')) throw new Error(t('Password too weak: at least 8 characters.', 'Mot de passe trop faible : au moins 8 caractères.'))
         throw friendly(e)
       }
     },
@@ -321,7 +324,7 @@ export function firebaseBackend(config: FirebaseConfig): Backend {
       }
     },
     async updatePassword(password) {
-      if (!auth.currentUser) throw new Error('Session expirée, reconnectez-vous.')
+      if (!auth.currentUser) throw new Error(t('Session expired, sign in again.', 'Session expirée, reconnectez-vous.'))
       await updatePassword(auth.currentUser, password)
     },
     async isStaffEmail(email) {

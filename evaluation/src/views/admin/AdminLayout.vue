@@ -7,6 +7,8 @@ import { toasts } from '../../lib/toast'
 import type { Employee, Survey } from '../../lib/types'
 import Icon from '../../components/Icon.vue'
 import Avatar from '../../components/staff/Avatar.vue'
+import LangToggle from '../../components/LangToggle.vue'
+import { t } from '../../lib/i18n'
 
 const route = useRoute()
 const router = useRouter()
@@ -15,20 +17,20 @@ watch(() => route.fullPath, () => { drawer.value = false; closeSearch() })
 
 type Item = { to: string; label: string; icon: string; exact?: boolean }
 const groups = computed<{ label: string; items: Item[] }[]>(() => [
-  { label: 'Pilotage', items: [
-    { to: '/admin', label: 'Accueil', icon: 'home', exact: true },
-    { to: '/admin/classement', label: 'Classement', icon: 'trophy' },
+  { label: t('Overview', 'Pilotage'), items: [
+    { to: '/admin', label: t('Home', 'Accueil'), icon: 'home', exact: true },
+    { to: '/admin/classement', label: t('Ranking', 'Classement'), icon: 'trophy' },
     { to: '/admin/votes', label: 'Votes', icon: 'vote' },
   ] },
-  { label: 'Gestion', items: [
-    { to: '/admin/sondages', label: 'Sondages', icon: 'clipboard' },
-    { to: '/admin/employes', label: 'Employés', icon: 'users' },
+  { label: t('Manage', 'Gestion'), items: [
+    { to: '/admin/sondages', label: t('Surveys', 'Sondages'), icon: 'clipboard' },
+    { to: '/admin/employes', label: t('Employees', 'Employés'), icon: 'users' },
   ] },
-  { label: 'Administration', items: [
-    { to: '/admin/acces', label: 'Accès', icon: 'key' },
+  { label: t('Administration', 'Administration'), items: [
+    { to: '/admin/acces', label: t('Access', 'Accès'), icon: 'key' },
     ...(session.role === 'it' ? [
-      { to: '/admin/journal', label: 'Journal', icon: 'list' },
-      { to: '/admin/parametres', label: 'Paramètres', icon: 'settings' },
+      { to: '/admin/journal', label: t('Activity log', 'Journal'), icon: 'list' },
+      { to: '/admin/parametres', label: t('Settings', 'Paramètres'), icon: 'settings' },
     ] : []),
   ] },
 ])
@@ -65,11 +67,11 @@ const hits = computed<Hit[]>(() => {
   if (!n) return []
   const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
   const pages = groups.value.flatMap(g => g.items).filter(i => norm(i.label).includes(n))
-    .map(i => ({ to: i.to, label: i.label, meta: 'Page', kind: 'page' as const, icon: i.icon }))
+    .map(i => ({ to: i.to, label: i.label, meta: t('Page', 'Page'), kind: 'page' as const, icon: i.icon }))
   const persons = people.value.filter(e => norm(`${e.name} ${e.email} ${e.department ?? ''}`).includes(n)).slice(0, 6)
     .map(e => ({ to: `/admin/employes/${e.id}`, label: e.name, meta: e.department ?? e.email, kind: 'person' as const }))
   const polls = surveys.value.filter(s => norm(s.title).includes(n)).slice(0, 3)
-    .map(s => ({ to: `/admin/sondages/${s.id}`, label: s.title, meta: 'Sondage', kind: 'survey' as const, icon: 'clipboard' }))
+    .map(s => ({ to: `/admin/sondages/${s.id}`, label: s.title, meta: t('Survey', 'Sondage'), kind: 'survey' as const, icon: 'clipboard' }))
   return [...persons, ...polls, ...pages].slice(0, 9)
 })
 watch(q, () => (cursor.value = 0))
@@ -109,11 +111,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKey))
     <aside class="fixed inset-y-0 left-0 z-40 flex w-[248px] flex-col border-r border-line bg-white transition-transform duration-300 ease-out-expo
                   lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0"
            :class="drawer ? 'translate-x-0 shadow-[0_20px_60px_-15px_rgb(13_27_42_/_0.35)]' : '-translate-x-full'">
-      <RouterLink to="/admin" class="flex h-14 shrink-0 items-center gap-2.5 px-4" aria-label="MoMo HR, accueil">
+      <RouterLink to="/admin" class="flex h-14 shrink-0 items-center gap-2.5 px-4" :aria-label="t('MoMo HR, home', 'MoMo HR, accueil')">
         <img src="/img/momo-icon.png" alt="" width="32" height="32" class="size-8 shrink-0" />
         <span class="leading-tight">
           <span class="block font-sans text-base font-extrabold tracking-[-0.01em]">MoMo HR</span>
-          <span class="block text-xs text-muted">Évaluations</span>
+          <span class="block text-xs text-muted">{{ t('Evaluations', 'Évaluations') }}</span>
         </span>
       </RouterLink>
 
@@ -131,15 +133,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKey))
 
       <div class="border-t border-line p-3">
         <a href="/" target="_blank" class="mb-2 flex h-8 items-center gap-2.5 rounded-md px-2.5 text-sm font-medium text-[#3a4654] hover:bg-subtle lg:hidden">
-          <Icon name="external" :size="17" />Page de vote
+          <Icon name="external" :size="17" />{{ t('Voting page', 'Page de vote') }}
         </a>
         <div class="flex items-center gap-2.5 px-1.5 py-1">
           <Avatar :name="session.email ?? '?'" size="sm" />
           <div class="min-w-0 flex-1">
             <p class="truncate text-[0.8125rem] font-medium" :title="session.email ?? ''">{{ session.email }}</p>
-            <p class="text-xs text-muted">{{ session.role === 'it' ? 'Admin IT' : 'Ressources humaines' }}</p>
+            <p class="text-xs text-muted">{{ session.role === 'it' ? t('IT admin', 'Admin IT') : t('Human resources', 'Ressources humaines') }}</p>
           </div>
-          <button class="btn-icon" aria-label="Se déconnecter" title="Se déconnecter" @click="logout"><Icon name="logout" :size="17" /></button>
+          <button class="btn-icon" :aria-label="t('Sign out', 'Se déconnecter')" :title="t('Sign out', 'Se déconnecter')" @click="logout"><Icon name="logout" :size="17" /></button>
         </div>
       </div>
     </aside>
@@ -148,19 +150,19 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKey))
     <div class="flex min-w-0 flex-col">
       <!-- demo data banner -->
       <div v-if="api.demo" class="flex items-center justify-center gap-2 bg-ink px-4 py-1.5 text-center text-xs font-medium text-white">
-        <span><strong class="font-semibold">Mode démo</strong><span class="hidden sm:inline"> · données d’exemple stockées dans ce navigateur</span></span>
-        <button class="font-semibold underline underline-offset-2 hover:no-underline" @click="restartDemo">Réinitialiser</button>
+        <span><strong class="font-semibold">{{ t('Demo mode', 'Mode démo') }}</strong><span class="hidden sm:inline"> · {{ t('sample data stored in this browser', 'données d’exemple stockées dans ce navigateur') }}</span></span>
+        <button class="font-semibold underline underline-offset-2 hover:no-underline" @click="restartDemo">{{ t('Reset', 'Réinitialiser') }}</button>
       </div>
 
       <!-- top bar -->
       <header class="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-white px-4 sm:px-6 lg:px-8">
-        <button class="btn-icon -ml-1 lg:hidden" :aria-expanded="drawer" aria-label="Ouvrir le menu" @click="drawer = !drawer"><Icon name="menu" :size="20" /></button>
+        <button class="btn-icon -ml-1 lg:hidden" :aria-expanded="drawer" :aria-label="t('Open menu', 'Ouvrir le menu')" @click="drawer = !drawer"><Icon name="menu" :size="20" /></button>
 
         <div class="relative w-full max-w-md">
           <Icon name="search" :size="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-          <input ref="searchEl" v-model="q" type="search" role="combobox" aria-label="Rechercher" aria-autocomplete="list"
+          <input ref="searchEl" v-model="q" type="search" role="combobox" :aria-label="t('Search', 'Rechercher')" aria-autocomplete="list"
                  :aria-expanded="searchOpen && !!hits.length" aria-controls="search-results"
-                 placeholder="Rechercher une personne…" autocomplete="off"
+                 :placeholder="t('Search for a person…', 'Rechercher une personne…')" autocomplete="off"
                  class="h-9 w-full rounded-lg border border-transparent bg-paper pl-9 pr-14 text-sm placeholder:text-muted transition focus:border-navy focus:bg-white focus:outline-none focus:ring-3 focus:ring-navy/15"
                  @focus="openSearch" @blur="searchOpen = false" @keydown="onSearchKey" />
           <span class="kbd pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 sm:inline-flex">Ctrl K</span>
@@ -175,11 +177,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKey))
               <span class="min-w-0 flex-1 truncate text-sm font-medium">{{ h.label }}</span>
               <span class="truncate text-xs text-muted">{{ h.meta }}</span>
             </li>
-            <li v-if="!hits.length" class="px-3 py-6 text-center text-sm text-muted">Aucun résultat pour «&nbsp;{{ q.trim() }}&nbsp;»</li>
+            <li v-if="!hits.length" class="px-3 py-6 text-center text-sm text-muted">{{ t('No results for “{q}”', 'Aucun résultat pour « {q} »', { q: q.trim() }) }}</li>
           </ul>
         </div>
 
-        <a href="/" target="_blank" class="btn-quiet ml-auto hidden sm:inline-flex"><Icon name="external" :size="15" />Page de vote</a>
+        <LangToggle class="ml-auto" />
+        <a href="/" target="_blank" class="btn-quiet hidden sm:inline-flex"><Icon name="external" :size="15" />{{ t('Voting page', 'Page de vote') }}</a>
       </header>
 
       <main class="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
@@ -192,9 +195,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKey))
     <!-- toasts -->
     <div class="pointer-events-none fixed bottom-4 right-4 z-50 flex flex-col items-end gap-2" aria-live="polite">
       <TransitionGroup name="toast">
-        <p v-for="t in toasts" :key="t.id" class="pointer-events-auto flex max-w-sm items-center gap-2.5 rounded-lg px-3.5 py-2.5 text-sm font-medium text-white shadow-[0_12px_32px_-10px_rgb(13_27_42_/_0.5)]"
-           :class="t.tone === 'ok' ? 'bg-ink' : 'bg-bad'">
-          <Icon :name="t.tone === 'ok' ? 'check' : 'alert'" :size="17" :class="t.tone === 'ok' ? 'text-momo' : ''" />{{ t.text }}
+        <p v-for="m in toasts" :key="m.id" class="pointer-events-auto flex max-w-sm items-center gap-2.5 rounded-lg px-3.5 py-2.5 text-sm font-medium text-white shadow-[0_12px_32px_-10px_rgb(13_27_42_/_0.5)]"
+           :class="m.tone === 'ok' ? 'bg-ink' : 'bg-bad'">
+          <Icon :name="m.tone === 'ok' ? 'check' : 'alert'" :size="17" :class="m.tone === 'ok' ? 'text-momo' : ''" />{{ m.text }}
         </p>
       </TransitionGroup>
     </div>

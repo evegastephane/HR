@@ -1,5 +1,6 @@
 import { onMounted, ref, shallowRef } from 'vue'
 import { loadSnapshot, type Snapshot } from './api'
+import { t } from './i18n'
 
 const empty: Snapshot = { employees: [], surveys: [], criteria: [], votes: [], scores: [], exclusions: [] }
 
@@ -12,7 +13,7 @@ export function useSnapshot() {
       data.value = await loadSnapshot()
       error.value = ''
     } catch (e: any) {
-      error.value = e?.message || 'Chargement impossible.'
+      error.value = e?.message || t('Could not load the data.', 'Chargement impossible.')
     } finally {
       loading.value = false
     }

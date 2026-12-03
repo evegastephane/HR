@@ -1,6 +1,7 @@
 // Local demo backend: same behaviour as the Firebase backend, stored in localStorage.
 // Used automatically when VITE_FIREBASE_API_KEY is not set, so the app can be tried right away.
 import type { Backend, Role, TableName, Tables } from './types'
+import { t } from './i18n'
 import { surveyStatus } from './status'
 
 const KEY = 'hrday-demo-v1'
@@ -73,13 +74,13 @@ export function demoBackend(): Backend {
   const log = (action: string, entity: string, details: any) => {
     db.audit_log.push({ id: ++logId, actor: me(), action, entity, details, at: now() })
   }
-  const LOCKED = 'Ce sondage a déjà reçu des votes : il ne peut plus être modifié, seulement clôturé.'
+  const LOCKED = () => t('This survey has already received votes: it can no longer be edited, only closed.', 'Ce sondage a déjà reçu des votes : il ne peut plus être modifié, seulement clôturé.')
   const hasVotes = (sid: string) => db.votes.some(v => v.survey_id === sid)
   const guard = (table: TableName, rows: any[], patch?: any) => {
     if (table === 'criteria' || table === 'survey_exclusions') {
-      if (rows.some(r => hasVotes(r.survey_id))) throw new Error(LOCKED)
+      if (rows.some(r => hasVotes(r.survey_id))) throw new Error(LOCKED())
     }
-    if (table === 'surveys' && patch && ('title' in patch || 'starts_at' in patch) && rows.some(r => hasVotes(r.id))) throw new Error(LOCKED)
+    if (table === 'surveys' && patch && ('title' in patch || 'starts_at' in patch) && rows.some(r => hasVotes(r.id))) throw new Error(LOCKED())
   }
   const findVoter = (email: string) =>
     db.employees.find(e => e.active && e.email.toLowerCase() === email.trim().toLowerCase())
@@ -150,9 +151,9 @@ export function demoBackend(): Backend {
           row.active ??= true
           row.department ??= null
           if (db.employees.some(e => e.email.toLowerCase() === String(row.email).toLowerCase()))
-            throw new Error(`L’email ${row.email} existe déjà.`)
+            throw new Error(t('The email {e} already exists.', 'L’email {e} existe déjà.', { e: row.email }))
         }
-        if (table === 'staff' && db.staff.some(s => s.email === row.email)) throw new Error('Cet accès existe déjà.')
+        if (table === 'staff' && db.staff.some(s => s.email === row.email)) throw new Error(t('This access already exists.', 'Cet accès existe déjà.'))
         return row
       })
       ;(db[table] as any[]).push(...created)
@@ -164,7 +165,7 @@ export function demoBackend(): Backend {
       guard(table, (db[table] as any[]).filter(r => matches(r, key as any)), patch)
       if (table === 'employees' && (patch as any).email &&
           db.employees.some(e => e.email.toLowerCase() === String((patch as any).email).toLowerCase() && !matches(e, key as any)))
-        throw new Error(`L’email ${(patch as any).email} est déjà utilisé par un autre employé.`)
+        throw new Error(t('The email {e} is already used by another employee.', 'L’email {e} est déjà utilisé par un autre employé.', { e: (patch as any).email }))
       ;(db[table] as any[]).forEach(r => {
         if (matches(r, key as any)) { Object.assign(r, patch); log('update', table, r) }
       })
@@ -199,7 +200,7 @@ export function demoBackend(): Backend {
 
     async signIn(email, password) {
       // demo: every staff email works with the password demo1234
-      if (password !== 'demo1234') throw new Error('Email ou mot de passe incorrect.')
+      if (password !== 'demo1234') throw new Error(t('Incorrect email or password.', 'Email ou mot de passe incorrect.'))
       localStorage.setItem(SESSION, email.trim().toLowerCase())
       listeners.forEach(l => l())
     },

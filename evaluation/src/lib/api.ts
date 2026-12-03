@@ -1,6 +1,7 @@
 import { reactive } from 'vue'
 import { demoBackend } from './demo'
 import { firebaseBackend } from './firebase'
+import { lang, locale, t } from './i18n'
 import type { Criterion, Employee, Role, Score, Survey, Vote } from './types'
 
 const env = import.meta.env
@@ -90,17 +91,17 @@ export function ranking(s: Snapshot, surveyId: string | null, criterionId: strin
 }
 
 /** "12 pts" */
-export const pts = (n: number) => `${n.toLocaleString('fr-FR')}\u00a0pt${n > 1 ? 's' : ''}`
+export const pts = (n: number) => `${n.toLocaleString(locale())}\u00a0pt${(lang.value === 'fr' ? n > 1 : n !== 1) ? 's' : ''}`
 
-export const fmt = (n: number) => n.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+export const fmt = (n: number) => n.toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
 export function timeAgo(iso: string) {
   const s = (Date.now() - new Date(iso).getTime()) / 1000
-  if (s < 60) return 'à l’instant'
-  if (s < 3600) return `il y a ${Math.floor(s / 60)} min`
-  if (s < 86400) return `il y a ${Math.floor(s / 3600)} h`
-  if (s < 86400 * 7) return `il y a ${Math.floor(s / 86400)} j`
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+  if (s < 60) return t('just now', 'à l’instant')
+  if (s < 3600) return t('{n} min ago', 'il y a {n} min', { n: Math.floor(s / 60) })
+  if (s < 86400) return t('{n} h ago', 'il y a {n} h', { n: Math.floor(s / 3600) })
+  if (s < 86400 * 7) return t('{n} d ago', 'il y a {n} j', { n: Math.floor(s / 86400) })
+  return new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'short' })
 }
 
 export function voteLink(surveyId: string) {

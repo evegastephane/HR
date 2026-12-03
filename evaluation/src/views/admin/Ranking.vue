@@ -6,6 +6,7 @@ import Icon from '../../components/Icon.vue'
 import StateError from '../../components/StateError.vue'
 import PageHeader from '../../components/staff/PageHeader.vue'
 import Avatar from '../../components/staff/Avatar.vue'
+import { locale, pl, t } from '../../lib/i18n'
 
 const { data, loading, error, reload } = useSnapshot()
 const surveyId = ref<string>('')
@@ -19,8 +20,8 @@ const podium = computed(() => rows.value.slice(0, 3))
 
 function exportCsv() {
   const crit = criteria.value
-  downloadCsv('classement.csv', [
-    ['Rang', 'Nom', 'Email', 'Service', 'Points', 'Votes', ...crit.map(c => c.label)],
+  downloadCsv(t('ranking.csv', 'classement.csv'), [
+    [t('Rank', 'Rang'), t('Name', 'Nom'), 'Email', t('Department', 'Service'), 'Points', 'Votes', ...crit.map(c => c.label)],
     ...rows.value.map((r, i) => [i + 1, r.employee.name, r.employee.email, r.employee.department ?? '', r.points, r.votes,
       ...crit.map(c => r.byCriterion[c.id] ?? 0)]),
   ])
@@ -29,23 +30,23 @@ function exportCsv() {
 
 <template>
   <div>
-    <PageHeader title="Classement" description="Cumul des points reçus : chaque note s’ajoute. Les personnes non éligibles n’y figurent pas.">
-      <select v-model="surveyId" class="field w-auto max-w-[16rem]" aria-label="Sondage">
+    <PageHeader :title="t('Ranking', 'Classement')" :description="t('Total points received: every score adds up. People who are not eligible are left out.', 'Cumul des points reçus : chaque note s’ajoute. Les personnes non éligibles n’y figurent pas.')">
+      <select v-model="surveyId" class="field w-auto max-w-[16rem]" :aria-label="t('Survey', 'Sondage')">
         <option v-for="s in data.surveys" :key="s.id" :value="s.id">{{ s.title }}</option>
       </select>
-      <select v-model="criterionId" class="field w-auto" aria-label="Critère">
-        <option value="">Tous les critères</option>
+      <select v-model="criterionId" class="field w-auto" :aria-label="t('Criterion', 'Critère')">
+        <option value="">{{ t('All criteria', 'Tous les critères') }}</option>
         <option v-for="c in criteria" :key="c.id" :value="c.id">{{ c.label }}</option>
       </select>
-      <button class="btn-quiet" :disabled="!rows.length" @click="exportCsv"><Icon name="download" :size="15" />Exporter</button>
+      <button class="btn-quiet" :disabled="!rows.length" @click="exportCsv"><Icon name="download" :size="15" />{{ t('Export', 'Exporter') }}</button>
     </PageHeader>
 
     <StateError v-if="error" class="mt-6" :message="error" @retry="reload" />
     <div v-else-if="loading" class="mt-6 h-64 animate-pulse rounded-xl bg-line/60" />
-    <p v-else-if="!rows.length" class="panel mt-6 p-8 text-center text-sm text-muted">Aucun vote pour ce sondage pour l’instant.</p>
+    <p v-else-if="!rows.length" class="panel mt-6 p-8 text-center text-sm text-muted">{{ t('No votes for this survey yet.', 'Aucun vote pour ce sondage pour l’instant.') }}</p>
     <template v-else>
       <!-- top three -->
-      <ol class="mt-6 grid gap-4 md:grid-cols-3" aria-label="Trois premiers">
+      <ol class="mt-6 grid gap-4 md:grid-cols-3" :aria-label="t('Top three', 'Trois premiers')">
         <li v-for="(r, i) in podium" :key="r.employee.id">
           <RouterLink :to="`/admin/employes/${r.employee.id}`" class="panel flex h-full items-center gap-4 p-4 transition-colors hover:border-[#c9d0d9] sm:p-5">
             <span class="relative shrink-0">
@@ -55,9 +56,9 @@ function exportCsv() {
             </span>
             <span class="min-w-0 flex-1">
               <span class="block truncate font-semibold">{{ r.employee.name }}</span>
-              <span class="block truncate text-xs text-muted">{{ r.employee.department ?? '—' }} · {{ r.votes }} vote{{ r.votes > 1 ? 's' : '' }}</span>
+              <span class="block truncate text-xs text-muted">{{ r.employee.department ?? '—' }} · {{ r.votes }} vote{{ pl(r.votes) }}</span>
             </span>
-            <span class="num text-2xl font-semibold tracking-[-0.02em]">{{ r.points.toLocaleString('fr-FR') }}<span class="text-sm font-medium text-muted">&nbsp;pts</span></span>
+            <span class="num text-2xl font-semibold tracking-[-0.02em]">{{ r.points.toLocaleString(locale()) }}<span class="text-sm font-medium text-muted">&nbsp;pts</span></span>
           </RouterLink>
         </li>
       </ol>
@@ -66,7 +67,7 @@ function exportCsv() {
         <table class="table-x">
           <thead>
             <tr>
-              <th class="w-16">Rang</th><th>Nom</th>
+              <th class="w-16">{{ t('Rank', 'Rang') }}</th><th>{{ t('Name', 'Nom') }}</th>
               <th v-for="c in criterionId ? [] : criteria" :key="c.id" class="hidden text-right xl:table-cell">{{ c.label }}</th>
               <th class="text-right">Votes</th><th class="w-44 text-right">Points</th>
             </tr>
