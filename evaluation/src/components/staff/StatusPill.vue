@@ -2,11 +2,15 @@
 import { statusLabel, type SurveyStatus } from '../../lib/status'
 
 defineProps<{ status: SurveyStatus }>()
-const DOT = { open: 'bg-ok', scheduled: 'bg-navy', closed: 'bg-[#a3abb6]' } as const
+const TONE = {
+  open: ['bg-ok-soft text-ok', 'bg-ok'],
+  scheduled: ['bg-brand-soft text-brand', 'bg-brand'],
+  closed: ['bg-subtle text-muted ring-1 ring-line', 'bg-[#93a7b2]'],
+} as const
 </script>
 
 <template>
-  <span class="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full border border-line bg-white px-2 text-xs font-medium text-ink">
-    <span class="size-1.5 rounded-full" :class="DOT[status]" />{{ statusLabel(status) }}
+  <span class="pill" :class="TONE[status][0]">
+    <span class="size-1.5 rounded-full" :class="TONE[status][1]" />{{ statusLabel(status) }}
   </span>
 </template>

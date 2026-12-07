@@ -7,12 +7,12 @@ defineEmits<{ retry: [] }>()
 </script>
 
 <template>
-  <div role="alert" class="flex flex-wrap items-center gap-3 rounded-2xl border border-bad/25 bg-bad/5 px-5 py-4 text-sm">
-    <Icon name="alert" :size="18" class="shrink-0 text-bad" />
+  <div role="alert" class="flex flex-wrap items-center gap-3 rounded-lg border border-bad/25 bg-bad-soft px-4 py-3 text-body">
+    <Icon name="alert" :size="17" class="shrink-0 text-bad" />
     <p class="min-w-0 flex-1">
-      <strong class="font-semibold">{{ t('Could not load.', 'Chargement impossible.') }}</strong>
-      <span class="text-muted"> {{ message }}</span>
+      <strong class="font-semibold text-bad">{{ t('Could not load.', 'Chargement impossible.') }}</strong>
+      <span class="text-ink"> {{ message }}</span>
     </p>
-    <button type="button" class="btn-quiet py-2" @click="$emit('retry')"><Icon name="rotate" :size="16" />{{ t('Retry', 'Réessayer') }}</button>
+    <button type="button" class="btn-quiet h-8" @click="$emit('retry')"><Icon name="rotate" :size="15" />{{ t('Retry', 'Réessayer') }}</button>
   </div>
 </template>

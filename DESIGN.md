@@ -1,5 +1,5 @@
 ---
-name: MoMo HR · Fintech HR Day
+name: MoMo-HR · Fintech HR Day
 description: Évaluation entre collègues : page de vote événementielle et console RH / Admin IT au standard Stripe / Linear.
 colors:
   momo-yellow: "#ffcc00"
@@ -109,7 +109,7 @@ components:
     padding: "14px 24px"
 ---
 
-# Design System: MoMo HR · Fintech HR Day
+# Design System: MoMo-HR · Fintech HR Day
 
 ## Overview
 
@@ -139,7 +139,7 @@ Deux mondes, un seul jaune + bleu MoMo (engagement de marque obligatoire).
 ## Typography
 
 - Console : **Inter Variable**, auto-hébergée. Titre de page 24/600 (−0,02em), titre de section 15/600, chiffre clé 28/600 en chiffres tabulaires, corps 14/400, méta 12–13/500 en `muted`.
-- Marque : « MoMo HR » en **Montserrat** 800, à côté de l'icône MoMo.
+- Marque : « MoMo-HR » en **Montserrat** 800, à côté de l'icône MoMo.
 - Scène : **Montserrat** 800 en capitales jaunes, au plus 6rem, avec une ombre portée douce ; corps 500.
 - Chiffres en `font-variant-numeric: tabular-nums` (`.num`). Typographie française : espace insécable avant ? ! : % et dans « ».
 

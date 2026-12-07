@@ -3,6 +3,7 @@
 import type { Backend, Role, TableName, Tables } from './types'
 import { t } from './i18n'
 import { surveyStatus } from './status'
+import { isAnnual, picksValid, publicCategories } from './annual'
 
 const KEY = 'hrday-demo-v1'
 const SESSION = 'hrday-demo-session'
@@ -23,7 +24,7 @@ function seed(): DB {
     id: uid(), name, department, active: true, created_at: now(5000 - i),
     email: name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z]+/g, '.') + '@exemple.com',
   }))
-  const survey = { id: 'demo', title: 'Fintech HR Day 2026', active: true, starts_at: now(3000), ends_at: now(-7 * 1440), created_at: now(3000), closed_at: null }
+  const survey = { id: 'demo', title: 'Fintech HR Day 2026', kind: 'quarterly' as const, active: true, starts_at: now(3000), ends_at: now(-7 * 1440), created_at: now(3000), closed_at: null }
   const labels: [string, string][] = [
     ['Ponctualité', 'Arrive à l’heure, respecte les délais.'],
     ['Respect', 'Courtois et attentif avec chacun.'],
@@ -43,7 +44,7 @@ function seed(): DB {
     criteria.forEach((c, j) => scores.push({ vote_id: id, criterion_id: c.id, stars: 3 + ((i + j + t) % 3) }))
   })
   return {
-    employees, surveys: [survey], criteria, votes, scores, survey_exclusions: [],
+    employees, surveys: [survey], criteria, votes, scores, survey_exclusions: [], nominees: [],
     staff: [
       { email: 'rh@exemple.com', role: 'rh', added_by: 'démo', created_at: now(6000) },
       { email: 'it@exemple.com', role: 'it', added_by: 'démo', created_at: now(6000) },
@@ -55,7 +56,7 @@ function seed(): DB {
 function load(): DB {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) return { survey_exclusions: [], ...JSON.parse(raw) }
+    if (raw) return { survey_exclusions: [], nominees: [], ...JSON.parse(raw) }
   } catch { /* corrupted: reseed */ }
   const db = seed()
   localStorage.setItem(KEY, JSON.stringify(db))
@@ -77,7 +78,7 @@ export function demoBackend(): Backend {
   const LOCKED = () => t('This survey has already received votes: it can no longer be edited, only closed.', 'Ce sondage a déjà reçu des votes : il ne peut plus être modifié, seulement clôturé.')
   const hasVotes = (sid: string) => db.votes.some(v => v.survey_id === sid)
   const guard = (table: TableName, rows: any[], patch?: any) => {
-    if (table === 'criteria' || table === 'survey_exclusions') {
+    if (table === 'criteria' || table === 'survey_exclusions' || table === 'nominees') {
       if (rows.some(r => hasVotes(r.survey_id))) throw new Error(LOCKED())
     }
     if (table === 'surveys' && patch && ('title' in patch || 'starts_at' in patch) && rows.some(r => hasVotes(r.id))) throw new Error(LOCKED())
@@ -95,10 +96,11 @@ export function demoBackend(): Backend {
     async surveyPublic(id) {
       const s = db.surveys.find(s => s.id === id)
       if (!s) return null
-      const criteria = db.criteria.filter(c => c.survey_id === id)
-        .sort((a, b) => a.position - b.position)
-        .map(({ id, label, description }) => ({ id, label, description }))
-      return { id: s.id, title: s.title, active: surveyStatus(s) === 'open', not_started: surveyStatus(s) === 'scheduled', starts_at: s.starts_at, ends_at: s.ends_at, criteria }
+      const crit = db.criteria.filter(c => c.survey_id === id).sort((a, b) => a.position - b.position)
+      const criteria = isAnnual(s)
+        ? publicCategories(crit, db.nominees.filter(n => n.survey_id === id), new Map(db.employees.map(e => [e.id, e])))
+        : crit.map(({ id, label, description }) => ({ id, label, description }))
+      return { id: s.id, title: s.title, kind: s.kind ?? 'quarterly', active: surveyStatus(s) === 'open', not_started: surveyStatus(s) === 'scheduled', starts_at: s.starts_at, ends_at: s.ends_at, criteria }
     },
     async checkVoter(survey, email) {
       const s = db.surveys.find(s => s.id === survey)
@@ -108,7 +110,7 @@ export function demoBackend(): Backend {
       const e = findVoter(email)
       if (!e) return { ok: false, reason: 'unknown' }
       if (db.votes.some(v => v.survey_id === survey && v.voter_employee_id === e.id)) return { ok: false, reason: 'already', name: e.name }
-      return { ok: true, name: e.name }
+      return { ok: true, name: e.name, id: e.id, department: e.department }
     },
     async searchEmployees(survey, email, q) {
       if (!(await backend.checkVoter(survey, email)).ok) return []
@@ -125,6 +127,7 @@ export function demoBackend(): Backend {
       const check = await backend.checkVoter(survey, email)
       if (!check.ok) return { ok: false, reason: check.reason }
       const voter = findVoter(email)!
+      if (isAnnual(db.surveys.find(s => s.id === survey))) return { ok: false, reason: 'survey' }
       if (target === voter.id || db.survey_exclusions.some(x => x.survey_id === survey && x.employee_id === target))
         return { ok: false, reason: 'target' }
       const ids = new Set(db.criteria.filter(c => c.survey_id === survey).map(c => c.id))
@@ -133,6 +136,16 @@ export function demoBackend(): Backend {
       const id = uid()
       db.votes.push({ id, survey_id: survey, voter_employee_id: voter.id, target_employee_id: target, created_at: now() })
       scores.forEach(s => db.scores.push({ vote_id: id, ...s }))
+      save()
+      return { ok: true }
+    },
+    async submitPicks(survey, email, picks) {
+      const check = await backend.checkVoter(survey, email)
+      if (!check.ok) return { ok: false, reason: check.reason }
+      const pub = await backend.surveyPublic(survey)
+      if (!pub || pub.kind !== 'annual') return { ok: false, reason: 'survey' }
+      if (!picksValid(pub.criteria, picks, check)) return { ok: false, reason: 'picks' }
+      db.votes.push({ id: uid(), survey_id: survey, voter_employee_id: check.id, target_employee_id: null, picks: { ...picks }, created_at: now() })
       save()
       return { ok: true }
     },
@@ -145,7 +158,7 @@ export function demoBackend(): Backend {
       guard(table, rows as any[])
       const created = rows.map(r => {
         const row: any = { ...r }
-        if (!['staff', 'scores', 'settings', 'survey_exclusions'].includes(table) && !row.id) row.id = uid()
+        if (!['staff', 'scores', 'settings', 'survey_exclusions', 'nominees'].includes(table) && !row.id) row.id = uid()
         if (['employees', 'surveys', 'staff', 'votes'].includes(table) && !row.created_at) row.created_at = now()
         if (table === 'employees') {
           row.active ??= true
@@ -157,7 +170,7 @@ export function demoBackend(): Backend {
         return row
       })
       ;(db[table] as any[]).push(...created)
-      if (table !== 'scores' && table !== 'survey_exclusions') created.forEach(r => log('insert', table, r))
+      if (!['scores', 'survey_exclusions', 'nominees'].includes(table)) created.forEach(r => log('insert', table, r))
       save()
       return created as any
     },
@@ -176,20 +189,25 @@ export function demoBackend(): Backend {
       const gone = rows.filter(r => matches(r, key as any))
       guard(table, gone)
       ;(db as any)[table] = rows.filter(r => !matches(r, key as any))
-      if (table !== 'survey_exclusions') gone.forEach(r => log('delete', table, r))
+      if (table !== 'survey_exclusions' && table !== 'nominees') gone.forEach(r => log('delete', table, r))
       // cascades like the SQL schema
       for (const r of gone) {
         if (table === 'votes') db.scores = db.scores.filter(s => s.vote_id !== r.id)
         if (table === 'surveys') {
           db.criteria = db.criteria.filter(c => c.survey_id !== r.id)
+          db.nominees = db.nominees.filter(n => n.survey_id !== r.id)
           const v = new Set(db.votes.filter(x => x.survey_id === r.id).map(x => x.id))
           db.votes = db.votes.filter(x => !v.has(x.id))
           db.scores = db.scores.filter(s => !v.has(s.vote_id))
         }
         if (table === 'surveys' || table === 'employees')
           db.survey_exclusions = db.survey_exclusions.filter(x => x.survey_id !== r.id && x.employee_id !== r.id)
-        if (table === 'criteria') db.scores = db.scores.filter(s => s.criterion_id !== r.id)
+        if (table === 'criteria') {
+          db.scores = db.scores.filter(s => s.criterion_id !== r.id)
+          db.nominees = db.nominees.filter(n => n.criterion_id !== r.id)
+        }
         if (table === 'employees') {
+          db.nominees = db.nominees.filter(n => n.value !== r.id)
           const v = new Set(db.votes.filter(x => x.voter_employee_id === r.id || x.target_employee_id === r.id).map(x => x.id))
           db.votes = db.votes.filter(x => !v.has(x.id))
           db.scores = db.scores.filter(s => !v.has(s.vote_id))
@@ -217,9 +235,10 @@ export function demoBackend(): Backend {
     async sessionEmail() {
       return me()
     },
-    async myRole() {
-      const e = me()
-      return (db.staff.find(s => s.email === e)?.role as Role) ?? null
+    async myProfile() {
+      db = load()
+      const s = db.staff.find(s => s.email === me())
+      return s ? { role: s.role as Role, first_name: s.first_name ?? null, last_name: s.last_name ?? null } : null
     },
     async signOut() {
       localStorage.removeItem(SESSION)

@@ -7,37 +7,40 @@
 web
 
 ## Stack
-Vue 3 + Vite + TypeScript, Vue Router, Tailwind CSS v4 (choix de l'utilisateur). Données et authentification : Supabase (offre gratuite). Hébergement : Vercel Hobby (gratuit), SPA.
+Vue 3 + Vite + TypeScript, Vue Router, Tailwind CSS v4, Motion pour Vue (`motion-v`, le moteur de Framer Motion) pour les animations. Données et authentification : Firebase (Authentication email + mot de passe, Cloud Firestore). Hébergement : Vercel (hr-lac-rho.vercel.app), SPA. Sans configuration Firebase, l'app tourne en mode démo (données dans le navigateur).
 
 ## Users
-- **Votant** : un employé qui reçoit un lien de sondage, souvent sur téléphone, entre deux tâches. Il s'identifie par son email, choisit un collègue et le note.
-- **RH** : gère les employés, les sondages et leurs critères, suit la participation et les meilleures notes. Peut ajouter ou retirer des Admin IT.
-- **Admin IT** : tout ce que fait RH, plus gestion des comptes RH, réinitialisation de votes, journal d'actions et paramètres.
+- **Employé** : reçoit le lien du sondage actif, souvent sur téléphone, entre deux tâches. Il saisit son email professionnel puis remplit le formulaire. Il ne voit jamais les résultats.
+- **RH** : pilote les sondages. Accueil, Classement, Sondages, Employés, Paramètres.
+- **Admin IT** : administre l'outil. Tout ce que fait le RH, plus Votes (qui a voté, suppression d'un vote pour revoter), Accès (profils RH ou Admin, temporaires ou permanents), Journal, documentation technique et documents de support.
 
 ## Product Purpose
-Évaluation entre collègues, simple et rapide : un vote par personne et par sondage, des critères notés de 1 à 5 étoiles (ex. ponctualité, respect), pour que les RH repèrent les employés les mieux évalués.
+Élire le meilleur employé à chaque campagne ; d'une édition à l'autre, seuls les critères et la liste du personnel changent. Deux types de sondage : trimestriel (une personne choisie parmi les votables, notée de 1 à 5 sur chaque critère, points cumulés) et annuel (meilleur employé de l'année parmi les nommés du RH, meilleur département ; 1 vote = 1 point).
 
 ## Operating Context
-Les RH importent la liste des employés (nom + email) manuellement ou depuis un CSV / Google Sheets, créent un sondage avec 5 à 6 critères, puis diffusent le lien. Le votant suit un parcours pas à pas : email → recherche du collègue → un critère par écran → récapitulatif → soumission définitive.
+Les RH importent la liste des employés (nom, email, département) à la main ou depuis Excel, CSV ou Google Sheets, créent un sondage (nom, dates et heures, critères, personnes votables, récapitulatif, « Envoyer »), puis diffusent le lien. Le votant suit un parcours pas à pas : email, choix du collègue, un critère par écran, récapitulatif, envoi définitif. Un seul sondage actif à la fois.
 
 ## Capabilities and Constraints
-- L'email du votant doit exister dans la liste des employés.
-- Un seul vote par votant et par sondage ; on ne peut pas se noter soi-même.
-- Critères ajoutables / supprimables par sondage.
-- Interface entièrement en français.
-- Coût zéro : limites des offres gratuites Vercel et Supabase.
+- L'email du votant doit exister dans la liste du personnel ; un email ne vote qu'une fois par sondage, sans code.
+- Pouvoir voter et pouvoir être voté sont deux droits distincts : les directeurs ne reçoivent jamais de votes, le RH peut exclure d'autres personnes.
+- On ne vote ni pour soi-même ni pour son propre département.
+- Vote nominatif : les RH voient qui a voté pour qui.
+- Score trimestriel = total des points cumulés, pas de moyenne. Égalité : d'abord les points, puis le nombre de votants.
+- Le sondage se ferme seul à l'heure prévue ; « Terminer le vote » le ferme avant. Une fois publié, seule l'heure de clôture reste modifiable.
+- Relance = simple liste des non-votants, sans envoi automatique.
+- Interface en anglais par défaut, bascule français.
+- Coût zéro : offres gratuites Vercel et Firebase.
 
 ## Brand Commitments
-- Événement « Fintech HR Day — It's All About You » (MoMo from MTN). Le visuel fourni par l'utilisateur est le fond de la page de vote.
-- Jaune MoMo + bleu obligatoires sur toutes les surfaces, espace RH/IT compris (confirmé par l'utilisateur).
-- Espace RH/IT utilisé au bureau, sur ordinateur, pour le suivi quotidien. L'utilisateur le trouvait trop fade, générique, pas assez visuel : il veut choisir lui-même le style parmi des propositions.
-- Style choisi pour l'espace RH/IT (2 déc. 2026) : « Le classique », le tableau de bord standard du secteur, au niveau de finition de Stripe (tableau de bord) et de Linear. Préférence durable : ne pas le remplacer par un thème décoratif.
+- Événement « Fintech HR Day — It's All About You » (MoMo from MTN). Le visuel fourni par l'utilisateur est le fond de la page de vote, qui garde cet univers (confirmé le 7 déc. 2026).
+- Jaune MoMo + bleu obligatoires sur toutes les surfaces, espace RH/IT compris.
+- Style de l'espace RH/IT (choix de l'utilisateur, 7 déc. 2026, remplace « Le classique » du 2 déc.) : la dynamique de MMC-Qr (« Signalétique MoMo »), mêmes couleurs et agencements mais plus épurée, coque d'admin inspirée de Shopify (barre latérale repliable en rail d'icônes, recherche Ctrl K, Paramètres en panneau secondaire), transitions fluides, texte 12–13px et titres 14–15px au plus.
 
 ## Evidence on Hand
-Aucun logo, nom de marque ni donnée réelle fournis. Ne pas inventer de nom d'entreprise ni de chiffres.
+Pictogramme MoMo officiel (`public/img/momo-icon.png`) et bandeau du visuel de l'événement (`public/img/head.jpg`). Cahier des charges du 7 déc. 2026. Aucune donnée réelle : ne pas inventer de nom d'entreprise ni de chiffres.
 
 ## Product Principles
 - Voter doit prendre moins d'une minute, sur téléphone, sans compte.
 - Une décision par écran pour le votant.
-- Les RH voient la réponse (qui a voté, qui est en tête) sans chercher.
-- Chaque action sensible (suppression, réinitialisation) est tracée.
+- Les RH voient la réponse (qui a voté, qui est en tête, qui relancer) sans chercher.
+- Chaque action sensible (suppression, fin de vote, accès) est tracée.

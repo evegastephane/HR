@@ -2,7 +2,7 @@ import { reactive } from 'vue'
 import { demoBackend } from './demo'
 import { firebaseBackend } from './firebase'
 import { lang, locale, t } from './i18n'
-import type { Criterion, Employee, Role, Score, Survey, Vote } from './types'
+import type { Criterion, Employee, Nominee, Role, Score, Survey, Vote } from './types'
 
 const env = import.meta.env
 export const firebaseProject = env.VITE_FIREBASE_PROJECT_ID as string | undefined
@@ -19,15 +19,22 @@ export const api = env.VITE_FIREBASE_API_KEY && firebaseProject
 
 // ---------- session ---------------------------------------------------
 
-export const session = reactive<{ ready: boolean; email: string | null; role: Role | null }>({
-  ready: false, email: null, role: null,
-})
+export const session = reactive<{
+  ready: boolean; email: string | null; role: Role | null; firstName: string; lastName: string
+}>({ ready: false, email: null, role: null, firstName: '', lastName: '' })
 
 export async function refreshSession() {
   session.email = await api.sessionEmail()
-  session.role = session.email ? await api.myRole() : null
+  const me = session.email ? await api.myProfile() : null
+  session.role = me?.role ?? null
+  session.firstName = me?.first_name ?? ''
+  session.lastName = me?.last_name ?? ''
   session.ready = true
 }
+
+/** "Amina Ngono", or the email until the profile has a name */
+export const displayName = () => `${session.firstName} ${session.lastName}`.trim() || session.email || ''
+export const roleLabel = (r: Role | null) => (r === 'it' ? t('IT admin', 'Admin IT') : t('HR', 'RH'))
 api.onAuthChange(() => { refreshSession() })
 
 // ---------- analytics, computed client-side from raw tables ------------
@@ -39,18 +46,19 @@ export interface Snapshot {
   votes: Vote[]
   scores: Score[]
   exclusions: { survey_id: string; employee_id: string }[]
+  nominees: Nominee[]
 }
 
 export async function loadSnapshot(): Promise<Snapshot> {
-  const [employees, surveys, criteria, votes, scores, exclusions] = await Promise.all([
+  const [employees, surveys, criteria, votes, scores, exclusions, nominees] = await Promise.all([
     api.list('employees'), api.list('surveys'), api.list('criteria'), api.list('votes'), api.list('scores'),
-    api.list('survey_exclusions'),
+    api.list('survey_exclusions'), api.list('nominees'),
   ])
   surveys.sort((a, b) => b.created_at.localeCompare(a.created_at))
   criteria.sort((a, b) => a.position - b.position)
   votes.sort((a, b) => b.created_at.localeCompare(a.created_at))
   employees.sort((a, b) => a.name.localeCompare(b.name, 'fr'))
-  return { employees, surveys, criteria, votes, scores, exclusions }
+  return { employees, surveys, criteria, votes, scores, exclusions, nominees }
 }
 
 export interface Ranked {
@@ -62,12 +70,12 @@ export interface Ranked {
   byCriterion: Record<string, number>
 }
 
-/** Cumulative points per employee for one survey (or all surveys when surveyId is null). */
+/** Cumulative points per employee for one quarterly survey (or all of them when surveyId is null). */
 export function ranking(s: Snapshot, surveyId: string | null, criterionId: string | null = null): Ranked[] {
   // people HR marked as not eligible in a survey never rank in it
   const excluded = new Set(s.exclusions.map(x => x.survey_id + ':' + x.employee_id))
-  const votes = s.votes.filter(v => (!surveyId || v.survey_id === surveyId) && !excluded.has(v.survey_id + ':' + v.target_employee_id))
-  const voteById = new Map(votes.map(v => [v.id, v]))
+  const votes = s.votes.filter(v => v.target_employee_id && (!surveyId || v.survey_id === surveyId) && !excluded.has(v.survey_id + ':' + v.target_employee_id))
+  const voteById = new Map(votes.map(v => [v.id, v as Vote & { target_employee_id: string }]))
   const acc = new Map<string, { sum: number; n: number; votes: Set<string>; crit: Map<string, number> }>()
   for (const sc of s.scores) {
     const v = voteById.get(sc.vote_id)

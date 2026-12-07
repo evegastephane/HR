@@ -17,6 +17,7 @@ import {
   type DocumentReference,
 } from 'firebase/firestore'
 import { surveyStatus } from './status'
+import { picksValid, publicCategories } from './annual'
 import type { Backend, Role, TableName } from './types'
 
 export interface FirebaseConfig {
@@ -52,6 +53,8 @@ export function firebaseBackend(config: FirebaseConfig): Backend {
     if (table === 'staff') return row.email ? lc(row.email) : null
     if (table === 'settings') return row.key ?? null
     if (table === 'survey_exclusions') return row.survey_id && row.employee_id ? `${row.survey_id}_${row.employee_id}` : null
+    // a department name may hold characters a document id refuses ("/")
+    if (table === 'nominees') return row.survey_id && row.criterion_id && row.value ? `${row.survey_id}_${row.criterion_id}_${encodeURIComponent(row.value)}` : null
     return row.id ?? null
   }
 
@@ -72,7 +75,7 @@ export function firebaseBackend(config: FirebaseConfig): Backend {
   }
 
   async function log(action: string, entity: TableName, details: any) {
-    if (entity === 'scores' || entity === 'survey_exclusions') return
+    if (entity === 'scores' || entity === 'survey_exclusions' || entity === 'nominees') return
     try {
       await setDoc(doc(col('audit_log')), { actor: auth.currentUser?.email ?? null, action, entity, details: JSON.parse(JSON.stringify(details ?? null)), at: now() })
     } catch { /* the journal must never block the action */ }
@@ -109,11 +112,16 @@ export function firebaseBackend(config: FirebaseConfig): Backend {
       if (!s.exists()) return null
       const sv = { id: s.id, ...s.data() } as any
       const crit = await getDocs(query(col('criteria'), where('survey_id', '==', id)))
-      const criteria = crit.docs.map(d => ({ id: d.id, ...d.data() } as any))
-        .sort((a, b) => a.position - b.position)
-        .map(({ id, label, description }) => ({ id, label, description: description ?? null }))
+      const rows = crit.docs.map(d => ({ id: d.id, ...d.data() } as any)).sort((a, b) => a.position - b.position)
+      let criteria
+      if (sv.kind === 'annual') {
+        const [nom, dir] = await Promise.all([getDocs(query(col('nominees'), where('survey_id', '==', id))), directory()])
+        criteria = publicCategories(rows, nom.docs.map(d => d.data() as any), new Map(dir.map(e => [e.id, e])))
+      } else {
+        criteria = rows.map(({ id, label, description }) => ({ id, label, description: description ?? null }))
+      }
       const st = surveyStatus(sv)
-      return { id, title: sv.title, active: st === 'open', not_started: st === 'scheduled', starts_at: sv.starts_at, ends_at: sv.ends_at ?? null, criteria }
+      return { id, title: sv.title, kind: sv.kind ?? 'quarterly', active: st === 'open', not_started: st === 'scheduled', starts_at: sv.starts_at, ends_at: sv.ends_at ?? null, criteria }
     },
 
     async checkVoter(survey, email) {
@@ -124,9 +132,12 @@ export function firebaseBackend(config: FirebaseConfig): Backend {
       if (st === 'scheduled') return { ok: false, reason: 'notyet' }
       const v = await getDoc(ref('voters', lc(email)))
       if (!v.exists() || v.data().active === false) return { ok: false, reason: 'unknown' }
-      const ballot = await getDoc(ref('ballots', `${survey}_${v.data().employee_id}`))
+      const id = v.data().employee_id as string
+      const ballot = await getDoc(ref('ballots', `${survey}_${id}`))
       if (ballot.exists()) return { ok: false, reason: 'already', name: v.data().name }
-      return { ok: true, name: v.data().name }
+      // annual surveys need the voter's department: nobody votes for their own
+      const department = s.data().kind === 'annual' ? ((await getDoc(ref('directory', id))).data()?.department ?? null) : null
+      return { ok: true, name: v.data().name, id, department }
     },
 
     async searchEmployees(survey, email, q) {
@@ -142,6 +153,28 @@ export function firebaseBackend(config: FirebaseConfig): Backend {
         .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
         .slice(0, 6)
         .map(e => ({ id: e.id, name: e.name, department: e.department ?? null }))
+    },
+
+    async submitPicks(survey, email, picks) {
+      const check = await backend.checkVoter(survey, email)
+      if (!check.ok) return { ok: false, reason: check.reason }
+      const pub = await backend.surveyPublic(survey)
+      if (!pub || pub.kind !== 'annual') return { ok: false, reason: 'survey' }
+      if (!picksValid(pub.criteria, picks, check)) return { ok: false, reason: 'picks' }
+      const id = `${survey}_${check.id}`
+      const batch = writeBatch(db)
+      batch.set(ref('votes', id), { survey_id: survey, voter_employee_id: check.id, voter_email: lc(email), picks: { ...picks }, created_at: now() })
+      batch.set(ref('ballots', id), { survey_id: survey, created_at: now() })
+      try {
+        await batch.commit()
+        return { ok: true }
+      } catch (e: any) {
+        if (String(e?.code).includes('permission-denied')) {
+          const again = await backend.checkVoter(survey, email)
+          return { ok: false, reason: again.ok ? 'picks' : again.reason }
+        }
+        throw friendly(e)
+      }
     },
 
     async submitVote(survey, email, target, scores) {
@@ -186,7 +219,7 @@ export function firebaseBackend(config: FirebaseConfig): Backend {
         const snap = await getDocs(col(table))
         return snap.docs.map(d => {
           const data: any = { id: d.id, ...d.data() }
-          if (table === 'votes') delete data.scores
+          if (table === 'votes') { delete data.scores; data.target_employee_id ??= null }
           if (table === 'staff') data.email = d.id
           if (table === 'settings') data.key = d.id
           return data
@@ -196,8 +229,8 @@ export function firebaseBackend(config: FirebaseConfig): Backend {
 
     async insert(table, rows) {
       try {
-        if (table === 'criteria' || table === 'survey_exclusions')
-          for (const r of rows as any[]) if (await hasVotes(r.survey_id)) throw new Error(LOCKED())
+        if (table === 'criteria' || table === 'survey_exclusions' || table === 'nominees')
+          for (const sid of new Set((rows as any[]).map(r => r.survey_id))) if (await hasVotes(sid)) throw new Error(LOCKED())
         const created: any[] = []
         for (const r of rows as any[]) {
           const row: any = { ...r }
@@ -254,11 +287,11 @@ export function firebaseBackend(config: FirebaseConfig): Backend {
       try {
         const hits = await findRefs(table, key as any)
         for (const h of hits) {
-          if ((table === 'criteria' || table === 'survey_exclusions') && await hasVotes(h.data.survey_id)) throw new Error(LOCKED())
+          if ((table === 'criteria' || table === 'survey_exclusions' || table === 'nominees') && await hasVotes(h.data.survey_id)) throw new Error(LOCKED())
           const refs: DocumentReference[] = [h.ref]
           if (table === 'votes') refs.push(ref('ballots', h.ref.id))
           if (table === 'surveys') {
-            for (const c of ['criteria', 'survey_exclusions', 'votes', 'ballots']) {
+            for (const c of ['criteria', 'survey_exclusions', 'nominees', 'votes', 'ballots']) {
               const s = await getDocs(query(col(c), where('survey_id', '==', h.data.id)))
               refs.push(...s.docs.map(d => d.ref))
             }
@@ -271,6 +304,8 @@ export function firebaseBackend(config: FirebaseConfig): Backend {
             }
             const ex = await getDocs(query(col('survey_exclusions'), where('employee_id', '==', h.data.id)))
             refs.push(...ex.docs.map(d => d.ref))
+            const nom = await getDocs(query(col('nominees'), where('value', '==', h.data.id)))
+            refs.push(...nom.docs.map(d => d.ref))
           }
           // batches hold 500 writes
           for (let i = 0; i < refs.length; i += 450) {
@@ -337,13 +372,15 @@ export function firebaseBackend(config: FirebaseConfig): Backend {
       const u = auth.currentUser
       return u && u.emailVerified ? lc(u.email ?? '') : null
     },
-    async myRole() {
+    async myProfile() {
       await authReady
       const e = auth.currentUser?.email
       if (!e || !auth.currentUser?.emailVerified) return null
       try {
         const s = await getDoc(ref('staff', lc(e)))
-        return s.exists() ? (s.data().role as Role) : null
+        if (!s.exists()) return null
+        const d = s.data()
+        return { role: d.role as Role, first_name: d.first_name ?? null, last_name: d.last_name ?? null }
       } catch { return null }
     },
     async signOut() {

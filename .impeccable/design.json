@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-12-02T12:30:00Z",
-  "title": "Design System: MoMo HR · Fintech HR Day",
+  "title": "Design System: MoMo-HR · Fintech HR Day",
   "extensions": {
     "colorMeta": {
       "momo-yellow": { "role": "primary", "displayName": "Jaune MoMo", "tonalRamp": ["#4d3d00", "#7a6100", "#a88500", "#d6aa00", "#ffcc00", "#ffd94d", "#ffe999", "#fff7e0"] },
@@ -13,7 +13,7 @@
     "typographyMeta": {
       "console-title": { "displayName": "Titre de page", "purpose": "Titre de chaque page RH ; sur l'accueil, le titre du sondage." },
       "console-figure": { "displayName": "Chiffre clé", "purpose": "Chiffres clés et valeur du moment du graphique." },
-      "brand": { "displayName": "Marque", "purpose": "« MoMo HR » à côté de l'icône MoMo." },
+      "brand": { "displayName": "Marque", "purpose": "« MoMo-HR » à côté de l'icône MoMo." },
       "stage-display": { "displayName": "Titre de scène", "purpose": "Titres jaunes de la page de vote uniquement." }
     },
     "shadows": [
