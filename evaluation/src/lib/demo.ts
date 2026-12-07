@@ -15,10 +15,10 @@ const now = (offsetMin = 0) => new Date(Date.now() - offsetMin * 60000).toISOStr
 
 function seed(): DB {
   const people = [
-    ['Amina Ngono', 'Finance'], ['Jean-Paul Mbarga', 'IT'], ['Clarisse Fotso', 'RH'],
-    ['Patrick Essomba', 'Ventes'], ['Nadège Tchoua', 'Marketing'], ['Samuel Atangana', 'IT'],
-    ['Linda Kamga', 'Service client'], ['Hervé Nkoulou', 'Finance'], ['Sandrine Ewane', 'Juridique'],
-    ['Boris Tchakounté', 'Ventes'], ['Mireille Abena', 'Marketing'], ['Franck Owona', 'Opérations'],
+    ['Amina Ngono', 'Finance'], ['Jean-Paul Mbarga', 'Technology'], ['Clarisse Fotso', 'CEO Office (Direction Générale)'],
+    ['Patrick Essomba', 'Channel & Commercial'], ['Nadège Tchoua', 'Products & Services'], ['Samuel Atangana', 'Technology'],
+    ['Linda Kamga', 'Operations'], ['Hervé Nkoulou', 'Finance'], ['Sandrine Ewane', 'Company Secretary & Legal'],
+    ['Boris Tchakounté', 'Channel & Commercial'], ['Mireille Abena', 'BI & Analytics'], ['Franck Owona', 'Operations'],
   ]
   const employees = people.map(([name, department], i) => ({
     id: uid(), name, department, active: true, created_at: now(5000 - i),
