@@ -7,6 +7,7 @@ import StageHeader from '../../components/StageHeader.vue'
 import ScorePicker from '../../components/ScorePicker.vue'
 import { fmtDate } from '../../lib/status'
 import LangToggle from '../../components/LangToggle.vue'
+import AnnualVote from './AnnualVote.vue'
 import { t } from '../../lib/i18n'
 
 const props = defineProps<{ id?: string }>()
@@ -165,7 +166,15 @@ const initials = (n: string) => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('
 </script>
 
 <template>
-  <main class="stage" @keydown="onKey">
+  <!-- neutral while we learn which survey this is: quarterly and annual surveys each have their own stage -->
+  <div v-if="loading" class="grid min-h-dvh place-items-center bg-void" aria-busy="true">
+    <span class="flex items-center gap-3 text-white/70">
+      <span class="size-5 animate-spin rounded-full border-2 border-white/25 border-t-momo" />
+      {{ t('Loading the survey…', 'Chargement du sondage…') }}
+    </span>
+  </div>
+  <AnnualVote v-else-if="survey?.kind === 'annual'" :survey="survey" :error="loadError" />
+  <main v-else class="stage" @keydown="onKey">
     <div class="stage-inner relative flex flex-col">
       <LangToggle tone="dark" class="absolute right-3 top-3 z-20 sm:right-5 sm:top-5" />
       <StageHeader />
@@ -183,13 +192,8 @@ const initials = (n: string) => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('
 
       <section class="relative z-10 mx-auto flex w-full flex-1 flex-col px-5 pb-8 pt-6 sm:px-8 sm:pt-10 lg:pb-16"
                :class="[hero ? 'max-w-xl lg:max-w-4xl' : 'max-w-xl', centered && 'lg:justify-center']">
-        <!-- loading / unavailable -->
-        <div v-if="loading" class="m-auto flex items-center gap-3 text-mist">
-          <span class="size-5 animate-spin rounded-full border-2 border-mist/40 border-t-momo" />
-          {{ t('Loading the survey…', 'Chargement du sondage…') }}
-        </div>
-
-        <div v-else-if="loadError" class="my-auto text-center">
+        <!-- unavailable -->
+        <div v-if="loadError" class="my-auto text-center">
           <h1 class="yellow-title text-[2.6rem] leading-[0.92] sm:text-7xl lg:text-8xl lg:leading-[0.88]">Fintech<br />HR Day</h1>
           <p class="tagline tagline-ruled mt-4 justify-center text-lg sm:text-2xl">“It’s All About You”</p>
           <p class="mx-auto mt-8 max-w-sm text-lg leading-relaxed text-mist">

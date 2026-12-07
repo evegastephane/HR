@@ -22,10 +22,13 @@ export const router = createRouter({
         { path: 'sondages/nouveau', component: () => import('./views/admin/SurveyWizard.vue') },
         { path: 'sondages/:id', component: () => import('./views/admin/SurveyDetail.vue'), props: true },
         { path: 'sondages/:id/modifier', component: () => import('./views/admin/SurveyWizard.vue'), props: true },
-        { path: 'votes', component: () => import('./views/admin/Votes.vue') },
-        { path: 'acces', component: () => import('./views/admin/Access.vue') },
+        // Admin IT only (cahier des charges, 7 Dec 2026)
+        { path: 'votes', component: () => import('./views/admin/Votes.vue'), meta: { it: true } },
+        { path: 'acces', component: () => import('./views/admin/Access.vue'), meta: { it: true } },
         { path: 'journal', component: () => import('./views/admin/Journal.vue'), meta: { it: true } },
-        { path: 'parametres', component: () => import('./views/admin/Settings.vue'), meta: { it: true } },
+        // settings sub-tab, for everyone; IT-only sections are guarded in the page
+        { path: 'parametres', redirect: '/admin/parametres/profil' },
+        { path: 'parametres/:section', component: () => import('./views/admin/Settings.vue'), props: true },
       ],
     },
     { path: '/:rest(.*)*', redirect: '/' },

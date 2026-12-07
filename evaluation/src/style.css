@@ -1,53 +1,96 @@
 @import "tailwindcss";
 @import "@fontsource-variable/montserrat";
-@import "@fontsource-variable/inter";
+@import "@fontsource-variable/overpass";
+@import "@fontsource-variable/overpass-mono";
+@import "@fontsource-variable/oswald";
+@import "@fontsource-variable/cinzel";
+
+/*
+ * Three worlds, one MoMo yellow.
+ *  - the quarterly voting stage (.stage): the Fintech HR Day backdrop, Montserrat;
+ *  - the annual voting stage (.eclipse): the MMC End of Year Rewards poster, black and gold,
+ *    Oswald for the condensed titles and Cinzel for the engraved lines, as on the poster;
+ *  - the HR / IT console (.staff): the MoMo signage shared with MMC-Qr, Overpass,
+ *    text at 12–13px and titles at 14–15px.
+ */
+/* Overpass ships "·" (U+00B7) with a zero advance, so "Sales · 3 votes" collapses into "Sales ·3".
+   This one character comes from the system sans instead. */
+@font-face {
+  font-family: "Middot";
+  src: local("Segoe UI"), local("Helvetica Neue"), local("Arial"), local("Roboto");
+  unicode-range: U+00B7;
+}
 
 @theme {
-  --font-sans: "Montserrat Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-ui: "Inter Variable", ui-sans-serif, system-ui, sans-serif;  /* staff console */
+  --font-sans: "Montserrat Variable", ui-sans-serif, system-ui, sans-serif;   /* voting stage */
+  --font-ui: "Middot", "Overpass Variable", ui-sans-serif, system-ui, sans-serif;       /* console */
+  --font-mono: "Overpass Mono Variable", ui-monospace, monospace;             /* figures */
+  --font-display: "Oswald Variable", "Montserrat Variable", sans-serif;        /* annual stage titles */
+  --font-serif: "Cinzel Variable", Georgia, serif;                            /* annual stage engraved lines */
 
-  /* Fintech HR Day backdrop */
-  --color-momo: #ffcc00;
-  --color-momo-deep: #f0b400;
-  --color-petrol: #00506f;
+  /* console type scale */
+  --text-meta: 0.75rem;
+  --text-meta--line-height: 1.45;
+  --text-body: 0.8125rem;
+  --text-body--line-height: 1.5;
+  --text-sec: 0.875rem;
+  --text-sec--line-height: 1.4;
+  --text-title: 0.9375rem;
+  --text-title--line-height: 1.35;
+
+  /* MoMo signage: blue orients, yellow says "you are here" and "act" */
+  --color-brand: #004f71;
+  --color-brand-deep: #003a54;
+  --color-brand-soft: #e6eff3;
+  --color-momo: #ffcb05;
+  --color-momo-deep: #ebba00;
+  --color-momo-soft: #fff5cc;
+  --color-ink: #0b2533;
+  --color-muted: #557080;      /* ≥ 4.5:1 on white and on the ground */
+  --color-ground: #f3f6f7;
+  --color-subtle: #f7f9fa;     /* table heads, row hover */
+  --color-line: #d6e0e5;
+  --color-field: #a9bac3;      /* field borders */
+  --color-ok: #16703e;
+  --color-ok-soft: #e4f3ea;
+  --color-bad: #b42318;
+  --color-bad-soft: #fdeceb;
+
+  /* voting stage (Fintech HR Day backdrop) */
+  --color-petrol: #004f71;
   --color-night: #00466b;
   --color-navy: #0a3a85;
-  --color-ink: #0b2a45;
   --color-mist: #bcd2e4;        /* secondary text on blue */
-  --color-paper: #f7f5ee;       /* staff surfaces */
-  --color-line: #e3ded0;
-  --color-muted: #5b6b7c;
-  --color-wash: #eef3fb;        /* blue wash: active / selected */
-  --color-subtle: #f8f9fb;      /* table heads, row hover */
 
-  /* states: the bright hue for dots, bars and icons, the -ink hue for text on light tints (≥4.5:1) */
-  --color-ok: #1fa463;
-  --color-ok-ink: #0f6b3c;
-  --color-bad: #b8246a;
-  --color-violet: #6b5bd2;
-  --color-violet-ink: #4a3bb0;
+  /* annual stage (MMC End of Year Rewards · Eclipse poster) */
+  --color-void: #050506;
+  --color-gold: #e2b340;        /* the poster's hairlines and engraved lines */
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @layer base {
   html { -webkit-tap-highlight-color: transparent; }
-  body {
-    @apply bg-paper text-ink antialiased;
-  }
-  ::selection { background: var(--color-momo); color: var(--color-ink); }
-  :focus-visible { outline: 3px solid var(--color-momo); outline-offset: 2px; border-radius: 8px; }
-  .staff :focus-visible { outline-color: var(--color-navy); }
-  input, textarea, select { caret-color: var(--color-navy); }
+  body { @apply bg-ground text-ink antialiased; }
+  ::selection { background: var(--color-momo); color: var(--color-brand-deep); }
+  :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+  .stage :focus-visible { outline: 3px solid var(--color-momo); border-radius: 8px; }
+  .on-blue :focus-visible { outline-color: var(--color-momo); }
+  input, textarea, select { caret-color: var(--color-brand); }
   .stage input { caret-color: var(--color-momo); }
-  * { scrollbar-width: thin; scrollbar-color: #c9c2ae transparent; }
+  .eclipse :focus-visible { outline: 2px solid var(--color-momo); outline-offset: 3px; border-radius: 10px; }
+  .eclipse input { caret-color: var(--color-momo); }
+  .eclipse ::selection { background: var(--color-momo); color: var(--color-void); }
+  * { scrollbar-width: thin; scrollbar-color: var(--color-field) transparent; }
+  .on-blue * { scrollbar-color: rgb(255 255 255 / 0.28) transparent; }
+  a { text-underline-offset: 3px; }
 
   /* browser-drawn controls, themed */
   summary { list-style: none; }
   summary::-webkit-details-marker { display: none; }
   input[type="search"]::-webkit-search-cancel-button {
     -webkit-appearance: none; appearance: none;
-    width: 1.1rem; height: 1.1rem; cursor: pointer; opacity: 0.55;
+    width: 1rem; height: 1rem; cursor: pointer; opacity: 0.55;
     background-color: currentColor;
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center / contain no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center / contain no-repeat;
@@ -55,24 +98,23 @@
   input[type="search"]::-webkit-search-cancel-button:hover { opacity: 0.9; }
   input::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 0.6; }
   input::-webkit-calendar-picker-indicator:hover { opacity: 1; }
-}
 
-@layer base {
+  /* console */
   .staff {
-    --color-paper: #f4f5f7;
-    --color-line: #e3e6eb;
-    --color-muted: #5d6877;
-    --color-ink: #0d1b2a;
     font-family: var(--font-ui);
-    font-size: 0.875rem;
-    line-height: 1.45;
+    font-size: var(--text-body);
+    line-height: 1.5;
+    font-feature-settings: "kern";
   }
   .staff svg.icon { stroke-width: 1.75; }
-  .staff * { scrollbar-color: #c3c9d2 transparent; }
+  .num { font-variant-numeric: tabular-nums; }
+  /* figures read like a departure board, as in MMC-Qr */
+  .fig { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .staff h1, .staff h2, .staff h3 { text-wrap: balance; }
 }
 
 @layer components {
-  /* Voter stage: yellow frame around the night-blue backdrop */
+  /* ---------- voting stage: yellow frame around the night-blue backdrop ---------- */
   .stage {
     @apply min-h-dvh bg-momo p-2.5 sm:p-5;
   }
@@ -134,36 +176,128 @@
     transition: background-color 9999s;
   }
 
-  /* Staff console */
+  /* ---------- annual stage: the Eclipse poster on a black ground ---------- */
+  .eclipse {
+    @apply relative min-h-dvh overflow-x-clip text-white;
+    background: radial-gradient(70% 50% at 100% 0%, rgb(255 190 0 / 0.07), transparent 70%), var(--color-void);
+  }
+  /* phone: the poster's crown (title, eclipse, trophy), folded to a band once voting starts */
+  .eclipse-poster {
+    --w: min(100vw, 34rem);
+    @apply relative shrink-0 overflow-hidden;
+    height: calc(var(--w) * 0.84);
+    transition: height 0.6s var(--ease-out-expo);
+    -webkit-mask-image: linear-gradient(#000 70%, transparent);
+    mask-image: linear-gradient(#000 70%, transparent);
+  }
+  .eclipse-poster.is-band { height: calc(var(--w) * 0.37); }
+  .eclipse-poster img { position: absolute; top: 0; left: 50%; width: var(--w); max-width: none; height: auto; transform: translateX(-50%); }
+  /* desktop: the whole poster stands beside the vote */
+  @media (min-width: 1024px) {
+    .eclipse-poster, .eclipse-poster.is-band {
+      position: sticky; top: 0; height: 100dvh;
+      -webkit-mask-image: linear-gradient(to right, #000 84%, transparent);
+      mask-image: linear-gradient(to right, #000 84%, transparent);
+    }
+    .eclipse-poster img { position: static; transform: none; width: auto; height: 100%; max-width: 50vw; object-fit: cover; object-position: top; }
+  }
+  .eclipse-title {
+    font-family: var(--font-display);
+    @apply font-bold uppercase;
+    line-height: 0.98;
+    letter-spacing: 0.005em;
+    text-wrap: balance;
+  }
+  .eclipse-serif { font-family: var(--font-serif); font-weight: 500; letter-spacing: 0.06em; }
+  .eclipse-num { font-family: var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+  .btn-gold {
+    @apply inline-flex items-center justify-center gap-2 rounded-[10px] bg-momo px-6 py-3.5 text-base font-bold text-void
+           transition duration-200 ease-out-expo hover:bg-[#ffd633] active:translate-y-px
+           disabled:cursor-not-allowed disabled:opacity-40;
+    box-shadow: 0 10px 28px -12px rgb(255 190 0 / 0.6);
+  }
+  .btn-ghost-eclipse {
+    @apply inline-flex items-center justify-center gap-2 rounded-[10px] px-4 py-3 font-semibold text-white/70
+           transition hover:bg-white/10 hover:text-white;
+  }
+  .field-eclipse {
+    @apply w-full rounded-[10px] border border-gold/45 bg-white/[0.04] px-4 py-3.5 text-lg font-medium text-white
+           placeholder:text-white/55 transition focus:border-momo focus:bg-white/[0.06] focus:outline-none;
+  }
+  .field-eclipse:-webkit-autofill,
+  .field-eclipse:-webkit-autofill:hover,
+  .field-eclipse:-webkit-autofill:focus {
+    -webkit-text-fill-color: #fff;
+    box-shadow: 0 0 0 1000px #14120c inset;
+    transition: background-color 9999s;
+  }
+  /* a nominee, drawn like the poster's award boxes: gold hairline, mark, rule, name */
+  .nominee {
+    @apply flex w-full items-center gap-3.5 rounded-xl border border-gold/35 bg-[#0b0b0d] px-3.5 py-3 text-left
+           transition duration-200 ease-out-expo hover:border-gold/75 active:scale-[0.99];
+  }
+  .nominee[aria-checked="true"] { @apply border-momo bg-momo/10; box-shadow: inset 0 0 0 1px var(--color-momo); }
+  .nominee-mark {
+    @apply grid size-11 shrink-0 place-items-center border-r border-gold/45 pr-3.5 text-sm font-bold text-momo;
+    box-sizing: content-box;
+  }
+  .nominee-dot { @apply grid size-6 shrink-0 place-items-center rounded-full border-2 border-white/30 text-void transition duration-200; }
+  .nominee[aria-checked="true"] .nominee-dot { @apply border-momo bg-momo; }
+  /* the vote is in: a black disc whose corona lights up, like the poster's eclipse */
+  .eclipse-done {
+    @apply grid size-24 place-items-center rounded-full bg-void text-momo;
+    box-shadow: 0 0 0 2px rgb(255 203 5 / 0.95), 0 6px 40px 6px rgb(255 185 0 / 0.5), 0 10px 110px 28px rgb(255 150 0 / 0.22);
+    animation: corona 1.2s var(--ease-out-expo) both;
+  }
+  @keyframes corona {
+    from { box-shadow: 0 0 0 2px rgb(255 203 5 / 0.4), 0 0 0 0 rgb(255 185 0 / 0), 0 0 0 0 rgb(255 150 0 / 0); transform: scale(0.92); }
+  }
+
+  /* ---------- console ---------- */
+  .panel { @apply rounded-lg border border-line bg-white; }
+  .panel-head { @apply flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-4 py-2.5; }
+  .h-page { @apply text-title font-bold text-brand-deep; letter-spacing: -0.01em; }
+  .h-sec { @apply text-sec font-semibold text-ink; letter-spacing: -0.005em; }
+  .lbl { @apply block text-meta font-semibold text-ink; }
+  .hint { @apply text-meta text-muted; }
+  .link { @apply font-semibold text-brand underline-offset-2 hover:underline; }
+
   .field {
-    @apply h-9 w-full rounded-lg border border-[#d4d9e0] bg-white px-3 text-sm text-ink placeholder:text-muted
-           transition-[border-color,box-shadow] focus:border-navy focus:outline-none focus:ring-3 focus:ring-navy/15;
+    @apply h-9 w-full rounded-md border border-field bg-white px-3 text-body text-ink placeholder:text-muted
+           transition-[border-color,box-shadow] duration-150 hover:border-brand/50
+           focus:border-brand focus:outline-none focus:ring-3 focus:ring-brand/15
+           disabled:cursor-not-allowed disabled:bg-subtle disabled:text-muted;
   }
   .field:-webkit-autofill,
   .field:-webkit-autofill:hover,
   .field:-webkit-autofill:focus {
     -webkit-text-fill-color: var(--color-ink);
-    box-shadow: 0 0 0 1000px #fff8dc inset;
+    box-shadow: 0 0 0 1000px var(--color-momo-soft) inset;
     transition: background-color 9999s;
   }
   select.field {
     appearance: none;
-    padding-right: 2.4rem;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6b7c' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    padding-right: 2.2rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23557080' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
-    background-position: right 0.8rem center;
-    background-size: 1rem;
+    background-position: right 0.7rem center;
+    background-size: 0.9rem;
     cursor: pointer;
   }
-  .panel { @apply rounded-xl border border-line bg-white; }
-  .h-page { @apply text-2xl font-semibold tracking-[-0.02em] text-ink; text-wrap: balance; }
-  .h-sec { @apply text-[0.9375rem] font-semibold tracking-[-0.01em] text-ink; }
-  .kbd { @apply inline-flex h-5 items-center rounded border border-line bg-white px-1.5 text-[0.6875rem] font-medium text-muted; }
-  .num { font-variant-numeric: tabular-nums; }
-  .table-x { @apply w-full text-left text-sm; }
-  .table-x th { @apply h-9 border-b border-line bg-subtle px-4 text-xs font-medium text-muted; }
+  .check { @apply size-4 shrink-0 cursor-pointer rounded accent-brand; }
+
+  .table-x { @apply relative w-full text-left text-body; } /* positioned: keeps sr-only header labels inside the scroller */
+  .table-x th { @apply h-9 whitespace-nowrap border-b border-line bg-subtle px-4 text-meta font-semibold text-muted; }
   .table-x td { @apply h-11 border-b border-line px-4 py-2 align-middle; }
   .table-x tr:last-child td { @apply border-b-0; }
+  .table-x tbody tr { @apply transition-colors duration-150; }
+
+  /* pills and keycaps */
+  .pill { @apply inline-flex h-5 shrink-0 items-center gap-1.5 rounded-full px-2 text-meta font-semibold; }
+  .kbd { @apply inline-flex h-5 items-center rounded border border-line bg-white px-1.5 text-meta font-semibold text-muted; }
+
+  /* skeleton */
+  .skel { @apply animate-pulse rounded-lg bg-line/60; }
 }
 
 /* thin rules either side of the tagline, as on the backdrop */
@@ -177,19 +311,28 @@
   }
 }
 
+/* ---------- console buttons ---------- */
 @utility btn {
-    @apply inline-flex h-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3.5 text-sm font-medium transition
-           disabled:cursor-not-allowed disabled:opacity-50;
-  }
-@utility btn-primary {
-  @apply btn bg-momo text-ink hover:bg-[#f5c400];
-  box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.12);
+  @apply inline-flex h-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 text-body font-semibold
+         transition-colors duration-150 disabled:pointer-events-none disabled:opacity-50;
 }
-@utility btn-dark { @apply btn bg-navy text-white hover:bg-[#08306f]; }
-@utility btn-quiet { @apply btn border border-[#d4d9e0] bg-white text-ink hover:bg-subtle; }
-@utility btn-danger { @apply btn border border-[#d4d9e0] bg-white text-bad hover:border-bad/40 hover:bg-bad/5; }
+/* form submit: solid blue */
+@utility btn-primary { @apply btn bg-brand text-white hover:bg-brand-deep; }
+/* the screen's one main action: yellow panel, arrow in a blue tile (see ActionButton) */
+@utility btn-action {
+  @apply btn justify-between gap-3 bg-momo pl-3.5 pr-1 font-bold text-brand-deep hover:bg-momo-deep;
+}
+@utility btn-quiet { @apply btn border border-brand/25 bg-white text-brand hover:border-brand/50 hover:bg-brand-soft; }
+@utility btn-ghost { @apply btn text-muted hover:bg-brand-soft hover:text-brand-deep; }
+@utility btn-danger { @apply btn border border-line bg-white text-bad hover:border-bad/40 hover:bg-bad-soft; }
+/* the confirming click of a destructive action */
+@utility btn-bad { @apply btn bg-bad text-white hover:bg-[#912018]; }
 @utility btn-icon {
-  @apply inline-grid size-8 shrink-0 place-items-center rounded-md text-muted transition hover:bg-subtle hover:text-ink;
+  @apply inline-grid size-8 shrink-0 place-items-center rounded-md text-muted transition-colors duration-150 hover:bg-brand-soft hover:text-brand-deep;
+}
+/* icon button on the blue frame */
+@utility btn-rail {
+  @apply inline-grid size-8 shrink-0 place-items-center rounded-md text-white/80 transition-colors duration-150 hover:bg-white/10 hover:text-white;
 }
 
 @media (prefers-reduced-motion: reduce) {

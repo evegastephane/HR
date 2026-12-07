@@ -2,7 +2,7 @@ import { onMounted, ref, shallowRef } from 'vue'
 import { loadSnapshot, type Snapshot } from './api'
 import { t } from './i18n'
 
-const empty: Snapshot = { employees: [], surveys: [], criteria: [], votes: [], scores: [], exclusions: [] }
+const empty: Snapshot = { employees: [], surveys: [], criteria: [], votes: [], scores: [], exclusions: [], nominees: [] }
 
 export function useSnapshot() {
   const data = shallowRef<Snapshot>(empty)

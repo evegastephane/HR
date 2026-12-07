@@ -7,8 +7,11 @@ import { attempt, toast } from '../../lib/toast'
 import { useSnapshot } from '../../lib/useSnapshot'
 import Icon from '../../components/Icon.vue'
 import StateError from '../../components/StateError.vue'
-import PageHeader from '../../components/staff/PageHeader.vue'
 import Avatar from '../../components/staff/Avatar.vue'
+import ConfirmAction from '../../components/staff/ConfirmAction.vue'
+import PageHeader from '../../components/staff/PageHeader.vue'
+import Segmented from '../../components/staff/Segmented.vue'
+import SignTile from '../../components/staff/SignTile.vue'
 import { pl, t } from '../../lib/i18n'
 
 const { data, loading, error, reload } = useSnapshot()
@@ -39,6 +42,7 @@ const preview = ref<Row[] | null>(null)
 const sheetUrl = ref('')
 const importing = ref(false)
 const tab = ref<'manual' | 'import'>('manual')
+const TABS = computed(() => [{ value: 'manual' as const, label: t('One by one', 'Un par un') }, { value: 'import' as const, label: t('Import a list', 'Importer une liste') }])
 
 function normalise(rows: Record<string, string>[]): Row[] {
   const pick = (r: Record<string, string>, keys: string[]) => {
@@ -135,133 +139,145 @@ async function toggle(id: string, active: boolean) {
   if (await attempt(() => api.update('employees', { id }, { active: !active }), active ? t('Employee deactivated', 'Employé désactivé') : t('Employee reactivated', 'Employé réactivé'))) reload()
 }
 async function del(id: string, name: string) {
-  if (!confirm(t('Delete {n}? The votes they gave and received will be deleted too.', 'Supprimer {n} ? Ses votes donnés et reçus seront aussi supprimés.', { n: name }))) return
   if (await attempt(() => api.remove('employees', { id }), t('{n} deleted', '{n} supprimé', { n: name }))) reload()
 }
 </script>
 
 <template>
   <div>
-    <PageHeader :title="t('Employees', 'Employés')" :description="t('{a} in total · {b} can vote', '{a} au total · {b} peuvent voter', { a: data.employees.length, b: data.employees.filter(e => e.active).length })" />
+    <PageHeader :title="t('Employees', 'Employés')" icon="users"
+                :description="t('{a} in total · {b} can vote', '{a} au total · {b} peuvent voter', { a: data.employees.length, b: data.employees.filter(e => e.active).length })" />
 
     <!-- add / import -->
-    <section class="panel mt-6">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
+    <section class="panel mt-5">
+      <div class="panel-head">
         <h2 class="h-sec">{{ t('Add employees', 'Ajouter des employés') }}</h2>
-        <div class="inline-flex rounded-lg bg-paper p-1" role="tablist" :aria-label="t('Method', 'Méthode')">
-          <button v-for="tb in [['manual', t('One by one', 'Un par un')], ['import', t('Import a list', 'Importer une liste')]] as const" :key="tb[0]" role="tab"
-                  :aria-selected="tab === tb[0]" @click="tab = tb[0]"
-                  class="h-7 rounded-md px-3 text-[0.8125rem] font-medium transition"
-                  :class="tab === tb[0] ? 'bg-white text-ink shadow-[0_1px_2px_rgb(13_27_42_/_0.12)]' : 'text-muted hover:text-ink'">{{ tb[1] }}</button>
-        </div>
+        <Segmented id="add-method" v-model="tab" :label="t('Method', 'Méthode')" :options="TABS" />
       </div>
 
-      <form v-if="tab === 'manual'" class="grid gap-3 p-5 sm:grid-cols-[1fr_1.2fr_1fr_auto] sm:items-end" @submit.prevent="add">
-        <label class="text-[0.8125rem] font-medium">{{ t('Full name', 'Nom complet') }}<input v-model="form.name" class="field mt-1.5" placeholder="Amina Ngono" /></label>
-        <label class="text-[0.8125rem] font-medium">Email<input v-model="form.email" type="email" class="field mt-1.5" placeholder="amina.ngono@company.com" /></label>
-        <label class="text-[0.8125rem] font-medium">{{ t('Department', 'Service') }} <span class="font-normal text-muted">{{ t('(optional)', '(facultatif)') }}</span><input v-model="form.department" class="field mt-1.5" placeholder="Finance" /></label>
-        <button class="btn-primary" :disabled="adding"><Icon name="plus" :size="15" />{{ t('Add', 'Ajouter') }}</button>
+      <form v-if="tab === 'manual'" class="grid gap-3 p-4 sm:grid-cols-[1fr_1.2fr_1fr_auto] sm:items-end" @submit.prevent="add">
+        <label class="lbl">{{ t('Full name', 'Nom complet') }}<input v-model="form.name" class="field mt-1.5 font-normal" autocomplete="off" placeholder="Amina Ngono" /></label>
+        <label class="lbl">Email<input v-model="form.email" type="email" class="field mt-1.5 font-normal" autocomplete="off" placeholder="amina.ngono@company.com" /></label>
+        <label class="lbl">{{ t('Department', 'Département') }} <span class="font-normal text-muted">{{ t('(optional)', '(facultatif)') }}</span><input v-model="form.department" class="field mt-1.5 font-normal" placeholder="Finance" /></label>
+        <button class="btn-primary" :disabled="adding"><Icon name="plus" :size="15" />{{ adding ? t('Adding…', 'Ajout…') : t('Add', 'Ajouter') }}</button>
       </form>
 
-      <div v-else class="p-5">
-        <div v-if="!preview" class="grid gap-4 md:grid-cols-2">
-          <label class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[#c9d0d9] px-4 py-7 text-center transition hover:border-navy/50 hover:bg-subtle">
-            <Icon name="upload" :size="22" class="text-navy" />
-            <span class="font-medium">{{ t('Choose an Excel or CSV file', 'Choisir un fichier Excel ou CSV') }}</span>
-            <span class="text-xs text-muted">{{ t('.xlsx or .csv · Name, Email, Department columns', '.xlsx ou .csv · colonnes Nom, Email, Service') }}</span>
+      <div v-else>
+        <div v-if="!preview">
+          <div class="grid divide-y divide-line md:grid-cols-2 md:divide-x md:divide-y-0">
+          <label class="group flex cursor-pointer items-center gap-3 p-4 transition-colors duration-150 hover:bg-subtle focus-within:bg-subtle focus-within:ring-2 focus-within:ring-inset focus-within:ring-brand">
+            <SignTile icon="upload" tone="blue" size="md" />
+            <span class="min-w-0 leading-snug">
+              <span class="block font-semibold group-hover:text-brand-deep">{{ t('Choose an Excel or CSV file', 'Choisir un fichier Excel ou CSV') }}</span>
+              <span class="block text-meta text-muted">{{ t('.xlsx or .csv · Name, Email, Department columns', '.xlsx ou .csv · colonnes Nom, Email, Département') }}</span>
+            </span>
             <input type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="sr-only" @change="onFile" />
           </label>
-          <form class="flex flex-col justify-center gap-2 rounded-xl border border-line bg-subtle p-4" @submit.prevent="fromSheet">
-            <label class="text-[0.8125rem] font-medium" for="sheet">{{ t('Google Sheets link', 'Lien Google Sheets') }}</label>
-            <input id="sheet" v-model="sheetUrl" class="field" placeholder="https://docs.google.com/spreadsheets/d/…" />
-            <button class="btn-quiet self-start" :disabled="importing || !sheetUrl">{{ importing ? t('Reading…', 'Lecture…') : t('Read the sheet', 'Lire la feuille') }}</button>
-            <p class="text-xs text-muted">{{ t('The sheet must be shared with “Anyone with the link”.', 'La feuille doit être partagée « Tous les utilisateurs disposant du lien ».') }}</p>
+          <form class="flex flex-col gap-2 p-4" @submit.prevent="fromSheet">
+            <label class="lbl" for="sheet">{{ t('Google Sheets link', 'Lien Google Sheets') }}</label>
+            <div class="flex gap-2">
+              <input id="sheet" v-model="sheetUrl" class="field min-w-0 flex-1" placeholder="https://docs.google.com/spreadsheets/d/…" />
+              <button class="btn-quiet" :disabled="importing || !sheetUrl">{{ importing ? t('Reading…', 'Lecture…') : t('Read', 'Lire') }}</button>
+            </div>
+            <p class="hint">{{ t('Shared with “Anyone with the link”.', 'Partagée « Tous les utilisateurs disposant du lien ».') }}</p>
           </form>
-          <p class="text-xs leading-relaxed text-muted md:col-span-2">
-            {{ t('Recognised columns:', 'Colonnes reconnues :') }} <strong>{{ t('Name', 'Nom') }}</strong> {{ t('(or First name + Name)', '(ou Prénom + Nom)') }}, <strong>Email</strong>, {{ t('and optionally', 'et facultativement') }} <strong>{{ t('Department', 'Service') }}</strong>.
-            {{ t('Template to fill in:', 'Modèle à remplir :') }} <a href="/modele-employes.xlsx" download class="font-medium text-navy underline underline-offset-2">Excel</a>
-            {{ t('or', 'ou') }} <a href="/modele-employes.csv" download class="font-medium text-navy underline underline-offset-2">CSV</a>
-            {{ t('(the .xlsx file imports directly).', '(le fichier .xlsx s’importe directement).') }}
+          </div>
+          <p class="hint border-t border-line px-4 py-3">
+            {{ t('Recognised columns:', 'Colonnes reconnues :') }} <strong class="font-semibold text-ink">{{ t('Name', 'Nom') }}</strong> {{ t('(or First name + Name)', '(ou Prénom + Nom)') }}, <strong class="font-semibold text-ink">Email</strong>, {{ t('and optionally', 'et facultativement') }} <strong class="font-semibold text-ink">{{ t('Department', 'Département') }}</strong>.
+            {{ t('Template:', 'Modèle :') }} <a href="/modele-employes.xlsx" download class="link">Excel</a> {{ t('or', 'ou') }} <a href="/modele-employes.csv" download class="link">CSV</a>.
           </p>
         </div>
 
         <div v-else>
-          <p class="text-sm">
-            <strong class="num">{{ valid.length }}</strong> {{ t('row{s} ready to import', 'ligne{s} prête{s} à importer', { s: pl(valid.length) }) }}
+          <p class="px-4 pt-4">
+            <strong class="fig font-semibold">{{ valid.length }}</strong> {{ t('row{s} ready to import', 'ligne{s} prête{s} à importer', { s: pl(valid.length) }) }}
             <span v-if="preview.length - valid.length" class="text-muted"> · {{ t('{n} skipped', '{n} ignorée{s}', { n: preview.length - valid.length, s: pl(preview.length - valid.length) }) }}</span>
           </p>
-          <div class="mt-3 max-h-72 overflow-auto rounded-xl border border-line">
+          <div class="mt-3 max-h-72 overflow-auto border-y border-line">
             <table class="table-x">
-              <thead class="sticky top-0 bg-white"><tr><th>{{ t('Name', 'Nom') }}</th><th>Email</th><th>{{ t('Department', 'Service') }}</th><th></th></tr></thead>
+              <thead class="sticky top-0 z-10"><tr><th>{{ t('Name', 'Nom') }}</th><th>Email</th><th>{{ t('Department', 'Département') }}</th><th><span class="sr-only">{{ t('Status', 'État') }}</span></th></tr></thead>
               <tbody>
                 <tr v-for="(r, i) in preview" :key="i" :class="r.issue ? 'text-muted' : ''">
-                  <td class="font-medium">{{ r.name || '—' }}</td><td>{{ r.email || '—' }}</td><td>{{ r.department ?? '' }}</td>
-                  <td class="text-right"><span v-if="r.issue" class="inline-flex h-6 items-center rounded-full bg-bad/10 px-2 text-xs font-medium text-bad">{{ r.issue }}</span>
-                    <Icon v-else name="check" :size="16" class="ml-auto text-ok" /></td>
+                  <td class="font-semibold">{{ r.name || '—' }}</td><td>{{ r.email || '—' }}</td><td>{{ r.department ?? '' }}</td>
+                  <td class="text-right">
+                    <span v-if="r.issue" class="pill bg-bad-soft text-bad">{{ r.issue }}</span>
+                    <Icon v-else name="check" :size="16" class="ml-auto text-ok" />
+                  </td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <div class="mt-4 flex gap-2">
-            <button class="btn-primary" :disabled="!valid.length || importing" @click="confirmImport">{{ t('Import {n}', 'Importer {n}', { n: valid.length }) }}</button>
-            <button class="btn-quiet" @click="preview = null">{{ t('Cancel', 'Annuler') }}</button>
+          <div class="flex gap-2 p-4">
+            <button type="button" class="btn-primary" :disabled="!valid.length || importing" @click="confirmImport">{{ t('Import {n}', 'Importer {n}', { n: valid.length }) }}</button>
+            <button type="button" class="btn-ghost" @click="preview = null">{{ t('Cancel', 'Annuler') }}</button>
           </div>
         </div>
       </div>
     </section>
 
     <!-- list -->
-    <section class="panel mt-6 overflow-hidden">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
-        <h2 class="h-sec">{{ t('List', 'Liste') }} <span class="num ml-1 font-normal text-muted">{{ list.length }}</span></h2>
-        <div class="relative w-full max-w-xs">
-          <Icon name="search" :size="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-          <input v-model="q" type="search" class="field pl-9" :placeholder="t('Name, email or department', 'Nom, email ou service')" :aria-label="t('Search for an employee', 'Rechercher un employé')" />
-        </div>
+    <section class="panel mt-4 overflow-hidden">
+      <div class="panel-head">
+        <h2 class="h-sec">{{ t('Staff list', 'Liste du personnel') }} <span class="fig ml-1 font-medium text-muted">{{ list.length }}</span></h2>
+        <label class="relative w-full sm:max-w-xs">
+          <span class="sr-only">{{ t('Search for an employee', 'Rechercher un employé') }}</span>
+          <Icon name="search" :size="15" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+          <input v-model="q" type="search" class="field pl-9" :placeholder="t('Name, email or department', 'Nom, email ou département')" />
+        </label>
       </div>
       <StateError v-if="error" class="m-4" :message="error" @retry="reload" />
-      <div v-else-if="loading" class="h-48 animate-pulse bg-paper" />
+      <div v-else-if="loading" class="space-y-2 p-4" aria-busy="true"><div v-for="n in 5" :key="n" class="skel h-9" /></div>
       <div v-else class="overflow-x-auto">
         <table class="table-x">
-          <thead><tr><th>{{ t('Name', 'Nom') }}</th><th class="hidden xl:table-cell">Email</th><th class="hidden sm:table-cell">{{ t('Department', 'Service') }}</th><th class="text-right">Points</th><th class="text-right">Actions</th></tr></thead>
+          <thead><tr><th>{{ t('Name', 'Nom') }}</th><th class="hidden xl:table-cell">Email</th><th class="hidden sm:table-cell">{{ t('Department', 'Département') }}</th><th class="text-right">Points</th><th class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
           <tbody>
             <template v-for="e in list" :key="e.id">
-            <tr v-if="editId === e.id" class="bg-wash/60">
-              <td colspan="5" class="py-4">
-                <form class="grid gap-2 sm:grid-cols-[1fr_1.2fr_1fr_auto_auto] sm:items-end" @submit.prevent="saveEdit" @keydown.esc="editId = null">
-                  <label class="text-xs font-medium">{{ t('Name', 'Nom') }}<input v-model="draft.name" class="field mt-1" autofocus /></label>
-                  <label class="text-xs font-medium">Email<input v-model="draft.email" type="email" class="field mt-1" /></label>
-                  <label class="text-xs font-medium">{{ t('Department', 'Service') }}<input v-model="draft.department" class="field mt-1" placeholder="—" /></label>
-                  <button class="btn-primary"><Icon name="check" :size="15" />{{ t('Save', 'Enregistrer') }}</button>
-                  <button type="button" class="btn-quiet" @click="editId = null">{{ t('Cancel', 'Annuler') }}</button>
-                </form>
-              </td>
-            </tr>
-            <tr v-else class="transition-colors hover:bg-subtle" :class="!e.active && 'opacity-60'">
-              <td>
-                <div class="flex items-center gap-2.5">
-                  <Avatar :name="e.name" size="sm" />
-                  <div class="min-w-0">
-                    <RouterLink :to="`/admin/employes/${e.id}`" class="font-medium hover:text-navy">{{ e.name }}</RouterLink>
-                    <span v-if="!e.active" class="ml-2 inline-flex h-5 items-center rounded-full bg-line px-1.5 text-[0.6875rem] font-medium text-muted">{{ t('Inactive', 'Inactif') }}</span>
-                    <span class="block truncate text-xs text-muted xl:hidden">{{ e.email }}</span>
+              <tr v-if="editId === e.id" class="bg-brand-soft/50">
+                <td colspan="5" class="py-3">
+                  <form class="grid gap-2 sm:grid-cols-[1fr_1.2fr_1fr_auto_auto] sm:items-end" @submit.prevent="saveEdit" @keydown.esc="editId = null">
+                    <label class="lbl">{{ t('Name', 'Nom') }}<input v-model="draft.name" class="field mt-1 font-normal" autofocus /></label>
+                    <label class="lbl">Email<input v-model="draft.email" type="email" class="field mt-1 font-normal" /></label>
+                    <label class="lbl">{{ t('Department', 'Département') }}<input v-model="draft.department" class="field mt-1 font-normal" placeholder="—" /></label>
+                    <button class="btn-primary"><Icon name="check" :size="15" />{{ t('Save', 'Enregistrer') }}</button>
+                    <button type="button" class="btn-ghost" @click="editId = null">{{ t('Cancel', 'Annuler') }}</button>
+                  </form>
+                </td>
+              </tr>
+              <tr v-else class="group hover:bg-subtle">
+                <td class="w-full max-w-0 sm:w-auto sm:max-w-none">
+                  <div class="flex min-w-0 items-center gap-2.5" :class="!e.active && 'opacity-60'">
+                    <Avatar :name="e.name" size="sm" />
+                    <div class="min-w-0 leading-tight">
+                      <RouterLink :to="`/admin/employes/${e.id}`" class="font-semibold hover:text-brand hover:underline">{{ e.name }}</RouterLink>
+                      <span v-if="!e.active" class="pill ml-2 bg-subtle text-muted ring-1 ring-line">{{ t('Cannot vote', 'Ne vote pas') }}</span>
+                      <span class="block truncate text-meta text-muted xl:hidden">{{ e.email }}</span>
+                    </div>
                   </div>
-                </div>
-              </td>
-              <td class="hidden text-muted xl:table-cell">{{ e.email }}</td>
-              <td class="hidden text-muted sm:table-cell">{{ e.department ?? '—' }}</td>
-              <td class="num text-right">
-                <template v-if="avg.get(e.id)"><span class="font-semibold">{{ pts(avg.get(e.id)!.points) }}</span><span class="hidden text-xs text-muted sm:inline"> ({{ avg.get(e.id)!.votes }} vote{{ pl(avg.get(e.id)!.votes) }})</span></template>
-                <span v-else class="text-muted">—</span>
-              </td>
-              <td class="whitespace-nowrap text-right">
-                <button class="btn-icon" :aria-label="t('Edit {n}', 'Modifier {n}', { n: e.name })" :title="t('Edit', 'Modifier')" @click="startEdit(e)"><Icon name="edit" :size="16" /></button>
-                <button class="h-8 rounded-md px-2 text-xs font-medium text-muted transition hover:bg-subtle hover:text-ink" @click="toggle(e.id, e.active)">{{ e.active ? t('Deactivate', 'Désactiver') : t('Reactivate', 'Réactiver') }}</button>
-                <button class="btn-icon hover:text-bad" :aria-label="t('Delete {n}', 'Supprimer {n}', { n: e.name })" :title="t('Delete', 'Supprimer')" @click="del(e.id, e.name)"><Icon name="trash" :size="16" /></button>
-              </td>
-            </tr>
+                </td>
+                <td class="hidden text-muted xl:table-cell">{{ e.email }}</td>
+                <td class="hidden text-muted sm:table-cell">{{ e.department ?? '—' }}</td>
+                <td class="text-right">
+                  <template v-if="avg.get(e.id)"><span class="fig font-semibold">{{ pts(avg.get(e.id)!.points) }}</span><span class="hidden text-meta text-muted sm:inline"> · {{ avg.get(e.id)!.votes }} vote{{ pl(avg.get(e.id)!.votes) }}</span></template>
+                  <span v-else class="text-muted">—</span>
+                </td>
+                <td class="whitespace-nowrap text-right">
+                  <div class="inline-flex items-center gap-0.5 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 has-[[aria-expanded=true]]:opacity-100 [@media(hover:hover)]:opacity-0">
+                    <button type="button" class="btn-icon" :aria-label="t('Edit {n}', 'Modifier {n}', { n: e.name })" :title="t('Edit', 'Modifier')" @click="startEdit(e)"><Icon name="edit" :size="16" /></button>
+                    <button type="button" class="btn-ghost h-8 px-2 text-meta" :aria-label="`${e.active ? t('Deactivate', 'Désactiver') : t('Reactivate', 'Réactiver')} ${e.name}`" @click="toggle(e.id, e.active)">
+                      <Icon :name="e.active ? 'lock' : 'rotate'" :size="15" class="sm:hidden" /><span class="hidden sm:inline">{{ e.active ? t('Deactivate', 'Désactiver') : t('Reactivate', 'Réactiver') }}</span>
+                    </button>
+                    <ConfirmAction :title="t('Delete {n}?', 'Supprimer {n} ?', { n: e.name })"
+                                   :text="t('The votes they gave and received are deleted too.', 'Ses votes donnés et reçus sont aussi supprimés.')"
+                                   :confirm-label="t('Delete', 'Supprimer')" @confirm="del(e.id, e.name)">
+                      <template #default="{ ask, open }">
+                        <button type="button" class="btn-icon hover:bg-bad-soft hover:text-bad" :aria-expanded="open" :aria-label="t('Delete {n}', 'Supprimer {n}', { n: e.name })" :title="t('Delete', 'Supprimer')" @click="ask"><Icon name="trash" :size="16" /></button>
+                      </template>
+                    </ConfirmAction>
+                  </div>
+                </td>
+              </tr>
             </template>
-            <tr v-if="!list.length"><td colspan="5" class="py-10 text-center text-muted">{{ q ? t('No employee matches.', 'Aucun employé ne correspond.') : t('No employees. Add one or import a list.', 'Aucun employé. Ajoutez-en un ou importez une liste.') }}</td></tr>
+            <tr v-if="!list.length"><td colspan="5" class="py-10 text-center text-muted">{{ q ? t('No employee matches.', 'Aucun employé ne correspond.') : t('No employees yet. Add one or import a list.', 'Aucun employé. Ajoutez-en un ou importez une liste.') }}</td></tr>
           </tbody>
         </table>
       </div>

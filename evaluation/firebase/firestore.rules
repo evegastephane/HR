@@ -21,6 +21,8 @@ service cloud.firestore {
     match /surveys/{id}           { allow read: if true; allow write: if isStaff(); }
     match /criteria/{id}          { allow read: if true; allow write: if isStaff(); }
     match /survey_exclusions/{id} { allow read: if true; allow write: if isStaff(); }
+    // sondage annuel : personnes ou départements nommés par catégorie (affichés aux votants)
+    match /nominees/{id}          { allow read: if true; allow write: if isStaff(); }
     match /settings/{key}         { allow read: if isStaff(); allow write: if isIT(); }
     match /audit_log/{id}         { allow read: if isIT(); allow create: if isStaff(); }
 
@@ -40,19 +42,22 @@ service cloud.firestore {
       allow list: if isStaff();
       // l'IT gère tout le monde ; les RH ne gèrent que les Admin IT
       allow create: if isIT() || (isStaff() && role() == 'rh' && request.resource.data.role == 'it');
-      allow update: if isIT();
+      // l'IT modifie tout ; chacun peut changer son propre nom (Paramètres > Profil)
+      allow update: if isIT() || (email == me()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['first_name', 'last_name']));
       allow delete: if email != me() && (isIT() || (isStaff() && role() == 'rh' && resource.data.role == 'it'));
     }
 
     // ---------- votes ----------
     // Un vote = votes/{sondage_votant} (contenu, réservé au personnel)
+    //   trimestriel : la personne notée et ses notes (scores) ; annuel : un choix par catégorie (picks)
     //         + ballots/{sondage_votant} (marqueur public « a voté », sans contenu).
     // Les deux sont créés ensemble ; un second vote est refusé car le document existe déjà.
     match /votes/{id} {
       allow read: if isStaff();
       // RH et IT peuvent supprimer un vote pour permettre à la personne de revoter
       allow delete: if isStaff();
-      allow create: if validVote(id, request.resource.data);
+      allow create: if validVote(id, request.resource.data) || validPicks(id, request.resource.data);
     }
     match /ballots/{id} {
       allow get: if true;
@@ -65,15 +70,32 @@ service cloud.firestore {
     function validVote(id, v) {
       let voter = get(/databases/$(database)/documents/voters/$(v.voter_email)).data;
       let target = get(/databases/$(database)/documents/directory/$(v.target_employee_id)).data;
+      let survey = get(/databases/$(database)/documents/surveys/$(v.survey_id)).data;
       return v.keys().hasOnly(['survey_id', 'voter_employee_id', 'target_employee_id', 'voter_email', 'scores', 'created_at'])
         && id == v.survey_id + '_' + v.voter_employee_id
-        && get(/databases/$(database)/documents/surveys/$(v.survey_id)).data.active == true
+        && survey.active == true
+        && survey.get('kind', 'quarterly') != 'annual'
         && voter.employee_id == v.voter_employee_id
         && voter.active == true
         && v.target_employee_id != v.voter_employee_id
         && target.active == true
         && !exists(/databases/$(database)/documents/survey_exclusions/$(v.survey_id + '_' + v.target_employee_id))
         && v.scores is map && v.scores.size() >= 1 && v.scores.size() <= 20
+        && existsAfter(/databases/$(database)/documents/ballots/$(id));
+    }
+
+    // Sondage annuel : un choix par catégorie. Le contenu des choix (nommés, pas soi-même,
+    // pas son propre département) est vérifié par l'application, et le décompte RH ignore tout choix hors règle.
+    function validPicks(id, v) {
+      let voter = get(/databases/$(database)/documents/voters/$(v.voter_email)).data;
+      let survey = get(/databases/$(database)/documents/surveys/$(v.survey_id)).data;
+      return v.keys().hasOnly(['survey_id', 'voter_employee_id', 'voter_email', 'picks', 'created_at'])
+        && id == v.survey_id + '_' + v.voter_employee_id
+        && survey.active == true
+        && survey.get('kind', 'quarterly') == 'annual'
+        && voter.employee_id == v.voter_employee_id
+        && voter.active == true
+        && v.picks is map && v.picks.size() >= 1 && v.picks.size() <= 10
         && existsAfter(/databases/$(database)/documents/ballots/$(id));
     }
   }
