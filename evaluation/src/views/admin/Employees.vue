@@ -3,6 +3,7 @@ import Papa from 'papaparse'
 import { readSheet } from 'read-excel-file/browser'
 import { computed, ref } from 'vue'
 import { api, pts, ranking } from '../../lib/api'
+import { DEPARTMENTS, isDepartment, matchDepartment } from '../../lib/departments'
 import { attempt, toast } from '../../lib/toast'
 import { useSnapshot } from '../../lib/useSnapshot'
 import Icon from '../../components/Icon.vue'
@@ -19,8 +20,12 @@ const q = ref('')
 const avg = computed(() => new Map(ranking(data.value, null).map(r => [r.employee.id, r])))
 const list = computed(() => {
   const n = q.value.trim().toLowerCase()
-  return data.value.employees.filter(e => !n || `${e.name} ${e.email} ${e.department ?? ''}`.toLowerCase().includes(n))
+  return data.value.employees.filter(e => (!toFix.value || !isDepartment(e.department)) && (!n || `${e.name} ${e.email} ${e.department ?? ''}`.toLowerCase().includes(n)))
 })
+// people recorded before the department list, or with a department outside it
+const unplaced = computed(() => data.value.employees.filter(e => !isDepartment(e.department)).length)
+const toFix = ref(false)
+const deptError = t('Choose the department.', 'Choisissez le département.')
 
 // ---- manual add
 const form = ref({ name: '', email: '', department: '' })
@@ -28,8 +33,9 @@ const adding = ref(false)
 async function add() {
   const { name, email, department } = form.value
   if (!name.trim() || !/^\S+@\S+\.\S+$/.test(email.trim())) return toast(t('Name and a valid email are required.', 'Nom et email valide requis.'), 'bad')
+  if (!isDepartment(department)) return toast(deptError, 'bad')
   adding.value = true
-  if (await attempt(() => api.insert('employees', [{ name: name.trim(), email: email.trim().toLowerCase(), department: department.trim() || null }]), t('{n} added', '{n} ajouté', { n: name.trim() }))) {
+  if (await attempt(() => api.insert('employees', [{ name: name.trim(), email: email.trim().toLowerCase(), department }]), t('{n} added', '{n} ajouté', { n: name.trim() }))) {
     form.value = { name: '', email: '', department: '' }
     await reload()
   }
@@ -37,7 +43,7 @@ async function add() {
 }
 
 // ---- import CSV / Google Sheets
-type Row = { name: string; email: string; department: string | null; issue?: string }
+type Row = { name: string; email: string; department: string | null; raw: string; issue?: string }
 const preview = ref<Row[] | null>(null)
 const sheetUrl = ref('')
 const importing = ref(false)
@@ -57,14 +63,17 @@ function normalise(rows: Record<string, string>[]): Row[] {
     if (first && name && !name.includes(first)) name = `${first} ${name}`
     else if (first && !name) name = first
     const email = pick(r, ['email', 'e-mail', 'mail', 'adresse email', 'courriel']).toLowerCase()
-    const department = pick(r, ['departement', 'service', 'department', 'direction', 'equipe']) || null
+    const raw = pick(r, ['departement', 'service', 'department', 'direction', 'equipe', 'departement / service'])
+    const department = matchDepartment(raw)
     let issue: string | undefined
     if (!name) issue = t('Missing name', 'Nom manquant')
     else if (!/^\S+@\S+\.\S+$/.test(email)) issue = t('Invalid email', 'Email invalide')
+    else if (!raw) issue = t('Missing department', 'Département manquant')
+    else if (!department) issue = t('Department not in the list', 'Département hors liste')
     else if (existing.has(email)) issue = t('Already registered', 'Déjà enregistré')
     else if (seen.has(email)) issue = t('Duplicate', 'En double')
     seen.add(email)
-    return { name, email, department, issue }
+    return { name, email, department, raw, issue }
   }).filter(r => r.name || r.email)
 }
 
@@ -124,12 +133,16 @@ const editId = ref<string | null>(null)
 const draft = ref({ name: '', email: '', department: '' })
 function startEdit(e: { id: string; name: string; email: string; department: string | null }) {
   editId.value = e.id
-  draft.value = { name: e.name, email: e.email, department: e.department ?? '' }
+  draft.value = { name: e.name, email: e.email, department: isDepartment(e.department) ? e.department : '' }
+  draftWas.value = isDepartment(e.department) ? '' : e.department ?? ''
 }
+// a department typed before the list existed, shown so HR knows what to pick
+const draftWas = ref('')
 async function saveEdit() {
   const { name, email, department } = draft.value
   if (!name.trim() || !/^\S+@\S+\.\S+$/.test(email.trim())) return toast(t('Name and a valid email are required.', 'Nom et email valide requis.'), 'bad')
-  if (await attempt(() => api.update('employees', { id: editId.value! }, { name: name.trim(), email: email.trim().toLowerCase(), department: department.trim() || null }), t('Changes saved', 'Modifications enregistrées'))) {
+  if (!isDepartment(department)) return toast(deptError, 'bad')
+  if (await attempt(() => api.update('employees', { id: editId.value! }, { name: name.trim(), email: email.trim().toLowerCase(), department }), t('Changes saved', 'Modifications enregistrées'))) {
     editId.value = null
     reload()
   }
@@ -158,7 +171,12 @@ async function del(id: string, name: string) {
       <form v-if="tab === 'manual'" class="grid gap-3 p-4 sm:grid-cols-[1fr_1.2fr_1fr_auto] sm:items-end" @submit.prevent="add">
         <label class="lbl">{{ t('Full name', 'Nom complet') }}<input v-model="form.name" class="field mt-1.5 font-normal" autocomplete="off" placeholder="Amina Ngono" /></label>
         <label class="lbl">Email<input v-model="form.email" type="email" class="field mt-1.5 font-normal" autocomplete="off" placeholder="amina.ngono@company.com" /></label>
-        <label class="lbl">{{ t('Department', 'Département') }} <span class="font-normal text-muted">{{ t('(optional)', '(facultatif)') }}</span><input v-model="form.department" class="field mt-1.5 font-normal" placeholder="Finance" /></label>
+        <label class="lbl">{{ t('Department', 'Département') }}
+          <select v-model="form.department" required class="field mt-1.5 font-normal" :class="!form.department && 'text-muted'">
+            <option value="" disabled>{{ t('Choose…', 'Choisir…') }}</option>
+            <option v-for="d in DEPARTMENTS" :key="d" :value="d" class="text-ink">{{ d }}</option>
+          </select>
+        </label>
         <button class="btn-primary" :disabled="adding"><Icon name="plus" :size="15" />{{ adding ? t('Adding…', 'Ajout…') : t('Add', 'Ajouter') }}</button>
       </form>
 
@@ -169,7 +187,7 @@ async function del(id: string, name: string) {
             <SignTile icon="upload" tone="blue" size="md" />
             <span class="min-w-0 leading-snug">
               <span class="block font-semibold group-hover:text-brand-deep">{{ t('Choose an Excel or CSV file', 'Choisir un fichier Excel ou CSV') }}</span>
-              <span class="block text-meta text-muted">{{ t('.xlsx or .csv · Name, Email, Department columns', '.xlsx ou .csv · colonnes Nom, Email, Département') }}</span>
+              <span class="block text-meta text-muted">{{ t('.xlsx or .csv · Name, Email and Department columns', '.xlsx ou .csv · colonnes Nom, Email et Département') }}</span>
             </span>
             <input type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="sr-only" @change="onFile" />
           </label>
@@ -183,7 +201,7 @@ async function del(id: string, name: string) {
           </form>
           </div>
           <p class="hint border-t border-line px-4 py-3">
-            {{ t('Recognised columns:', 'Colonnes reconnues :') }} <strong class="font-semibold text-ink">{{ t('Name', 'Nom') }}</strong> {{ t('(or First name + Name)', '(ou Prénom + Nom)') }}, <strong class="font-semibold text-ink">Email</strong>, {{ t('and optionally', 'et facultativement') }} <strong class="font-semibold text-ink">{{ t('Department', 'Département') }}</strong>.
+            {{ t('Required columns:', 'Colonnes obligatoires :') }} <strong class="font-semibold text-ink">{{ t('Name', 'Nom') }}</strong> {{ t('(or First name + Name)', '(ou Prénom + Nom)') }}, <strong class="font-semibold text-ink">Email</strong> {{ t('and', 'et') }} <strong class="font-semibold text-ink">{{ t('Department', 'Département') }}</strong>, {{ t('written as in the list of the {n} departments (the Excel template offers it as a drop-down).', 'écrit comme dans la liste des {n} départements (le modèle Excel la propose en liste déroulante).', { n: DEPARTMENTS.length }) }}
             {{ t('Template:', 'Modèle :') }} <a href="/modele-employes.xlsx" download class="link">Excel</a> {{ t('or', 'ou') }} <a href="/modele-employes.csv" download class="link">CSV</a>.
           </p>
         </div>
@@ -198,7 +216,7 @@ async function del(id: string, name: string) {
               <thead class="sticky top-0 z-10"><tr><th>{{ t('Name', 'Nom') }}</th><th>Email</th><th>{{ t('Department', 'Département') }}</th><th><span class="sr-only">{{ t('Status', 'État') }}</span></th></tr></thead>
               <tbody>
                 <tr v-for="(r, i) in preview" :key="i" :class="r.issue ? 'text-muted' : ''">
-                  <td class="font-semibold">{{ r.name || '—' }}</td><td>{{ r.email || '—' }}</td><td>{{ r.department ?? '' }}</td>
+                  <td class="font-semibold">{{ r.name || '—' }}</td><td>{{ r.email || '—' }}</td><td>{{ r.department ?? r.raw }}</td>
                   <td class="text-right">
                     <span v-if="r.issue" class="pill bg-bad-soft text-bad">{{ r.issue }}</span>
                     <Icon v-else name="check" :size="16" class="ml-auto text-ok" />
@@ -225,6 +243,14 @@ async function del(id: string, name: string) {
           <input v-model="q" type="search" class="field pl-9" :placeholder="t('Name, email or department', 'Nom, email ou département')" />
         </label>
       </div>
+      <!-- the department is required: point at the people who still need one -->
+      <div v-if="!loading && (unplaced || toFix)" class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line bg-bad-soft/60 px-4 py-2 text-body">
+        <Icon name="alert" :size="15" class="shrink-0 text-bad" />
+        <span class="min-w-0 flex-1">{{ unplaced
+          ? t('{n} employee{s} without a department from the list. Edit them to choose one.', '{n} employé{s} sans département de la liste. Modifiez-les pour en choisir un.', { n: unplaced, s: pl(unplaced) })
+          : t('Every employee now has a department from the list.', 'Tous les employés ont maintenant un département de la liste.') }}</span>
+        <button type="button" class="link text-body font-semibold" @click="toFix = !toFix">{{ toFix ? t('Show everyone', 'Afficher tout le monde') : t('Show them', 'Les afficher') }}</button>
+      </div>
       <StateError v-if="error" class="m-4" :message="error" @retry="reload" />
       <div v-else-if="loading" class="space-y-2 p-4" aria-busy="true"><div v-for="n in 5" :key="n" class="skel h-9" /></div>
       <div v-else class="overflow-x-auto">
@@ -237,7 +263,12 @@ async function del(id: string, name: string) {
                   <form class="grid gap-2 sm:grid-cols-[1fr_1.2fr_1fr_auto_auto] sm:items-end" @submit.prevent="saveEdit" @keydown.esc="editId = null">
                     <label class="lbl">{{ t('Name', 'Nom') }}<input v-model="draft.name" class="field mt-1 font-normal" autofocus /></label>
                     <label class="lbl">Email<input v-model="draft.email" type="email" class="field mt-1 font-normal" /></label>
-                    <label class="lbl">{{ t('Department', 'Département') }}<input v-model="draft.department" class="field mt-1 font-normal" placeholder="—" /></label>
+                    <label class="lbl">{{ t('Department', 'Département') }}
+                      <select v-model="draft.department" required class="field mt-1 font-normal" :class="!draft.department && 'text-muted'">
+                        <option value="" disabled>{{ draftWas ? t('Choose (was “{d}”)', 'Choisir (avant : « {d} »)', { d: draftWas }) : t('Choose…', 'Choisir…') }}</option>
+                        <option v-for="d in DEPARTMENTS" :key="d" :value="d" class="text-ink">{{ d }}</option>
+                      </select>
+                    </label>
                     <button class="btn-primary"><Icon name="check" :size="15" />{{ t('Save', 'Enregistrer') }}</button>
                     <button type="button" class="btn-ghost" @click="editId = null">{{ t('Cancel', 'Annuler') }}</button>
                   </form>
@@ -251,11 +282,17 @@ async function del(id: string, name: string) {
                       <RouterLink :to="`/admin/employes/${e.id}`" class="font-semibold hover:text-brand hover:underline">{{ e.name }}</RouterLink>
                       <span v-if="!e.active" class="pill ml-2 bg-subtle text-muted ring-1 ring-line">{{ t('Cannot vote', 'Ne vote pas') }}</span>
                       <span class="block truncate text-meta text-muted xl:hidden">{{ e.email }}</span>
+                      <span v-if="!isDepartment(e.department)" class="mt-0.5 inline-flex items-center gap-1 text-meta font-semibold text-bad sm:hidden"><Icon name="alert" :size="12" />{{ t('Department to choose', 'Département à choisir') }}</span>
                     </div>
                   </div>
                 </td>
                 <td class="hidden text-muted xl:table-cell">{{ e.email }}</td>
-                <td class="hidden text-muted sm:table-cell">{{ e.department ?? '—' }}</td>
+                <td class="hidden sm:table-cell">
+                  <span v-if="isDepartment(e.department)" class="text-muted">{{ e.department }}</span>
+                  <button v-else type="button" class="pill bg-bad-soft text-bad hover:underline" :title="t('Choose a department from the list', 'Choisir un département de la liste')" @click="startEdit(e)">
+                    <Icon name="alert" :size="12" />{{ e.department ? t('“{d}”: not in the list', '« {d} » : hors liste', { d: e.department }) : t('No department', 'Sans département') }}
+                  </button>
+                </td>
                 <td class="text-right">
                   <template v-if="avg.get(e.id)"><span class="fig font-semibold">{{ pts(avg.get(e.id)!.points) }}</span><span class="hidden text-meta text-muted sm:inline"> · {{ avg.get(e.id)!.votes }} vote{{ pl(avg.get(e.id)!.votes) }}</span></template>
                   <span v-else class="text-muted">—</span>
@@ -277,7 +314,7 @@ async function del(id: string, name: string) {
                 </td>
               </tr>
             </template>
-            <tr v-if="!list.length"><td colspan="5" class="py-10 text-center text-muted">{{ q ? t('No employee matches.', 'Aucun employé ne correspond.') : t('No employees yet. Add one or import a list.', 'Aucun employé. Ajoutez-en un ou importez une liste.') }}</td></tr>
+            <tr v-if="!list.length"><td colspan="5" class="py-10 text-center text-muted">{{ q || toFix ? t('No employee matches.', 'Aucun employé ne correspond.') : t('No employees yet. Add one or import a list.', 'Aucun employé. Ajoutez-en un ou importez une liste.') }}</td></tr>
           </tbody>
         </table>
       </div>
