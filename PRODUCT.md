@@ -18,7 +18,7 @@ Vue 3 + Vite + TypeScript, Vue Router, Tailwind CSS v4, Motion pour Vue (`motion
 Élire le meilleur employé à chaque campagne ; d'une édition à l'autre, seuls les critères et la liste du personnel changent. Deux types de sondage : trimestriel (une personne choisie parmi les votables, notée de 1 à 5 sur chaque critère, points cumulés) et annuel (meilleur employé de l'année parmi les nommés du RH, meilleur département ; 1 vote = 1 point).
 
 ## Operating Context
-Les RH importent la liste des employés (nom, email, département, tous obligatoires ; le département se choisit dans la liste fixe des 13 départements de l'entreprise) à la main ou depuis Excel, CSV ou Google Sheets, créent un sondage (nom, dates et heures, critères, personnes votables, récapitulatif, « Envoyer »), puis diffusent le lien. Le votant suit un parcours pas à pas : email, choix du collègue, un critère par écran, récapitulatif, envoi définitif. Un seul sondage actif à la fois.
+Les RH importent la liste des employés (nom, email, département, tous obligatoires ; le département se choisit dans la liste fixe des 14 départements de l'entreprise) à la main ou depuis Excel, CSV ou Google Sheets, créent un sondage (nom, dates et heures, critères, personnes votables, récapitulatif, « Envoyer »), puis diffusent le lien. Le votant suit un parcours pas à pas : email, choix du collègue, un critère par écran, récapitulatif, envoi définitif. Un seul sondage actif à la fois.
 
 ## Capabilities and Constraints
 - L'email du votant doit exister dans la liste du personnel ; un email ne vote qu'une fois par sondage, sans code.

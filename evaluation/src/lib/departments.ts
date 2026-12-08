@@ -13,6 +13,7 @@ export const DEPARTMENTS = [
   'Channel & Commercial',
   'CEO Office (Direction Générale)',
   'Human Resources',
+  'Group Fintech',
 ] as const
 
 export type Department = (typeof DEPARTMENTS)[number]
