@@ -8,7 +8,7 @@
 /*
  * Three worlds, one MoMo yellow.
  *  - the quarterly voting stage (.stage): the Fintech HR Day backdrop, Montserrat;
- *  - the annual voting stage (.eclipse): the MMC End of Year Rewards poster, black and gold,
+ *  - the annual voting stage (.eclipse): the MMC End of Year Rewards 2026 poster, night blue and gold,
  *    Oswald for the condensed titles and Cinzel for the engraved lines, as on the poster;
  *  - the HR / IT console (.staff): the MoMo signage shared with MMC-Qr, Overpass,
  *    text at 12–13px and titles at 14–15px.
@@ -62,9 +62,11 @@
   --color-navy: #0a3a85;
   --color-mist: #bcd2e4;        /* secondary text on blue */
 
-  /* annual stage (MMC End of Year Rewards · Eclipse poster) */
-  --color-void: #050506;
+  /* annual stage (MMC End of Year Rewards 2026 poster: the eclipse on night blue) */
+  --color-void: #050506;        /* text on gold */
   --color-gold: #e2b340;        /* the poster's hairlines and engraved lines */
+  --color-lagoon: #04465f;      /* the poster's blue, at its edges */
+  --color-lagoon-deep: #01202d; /* cards and fields on the blue */
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -176,28 +178,39 @@
     transition: background-color 9999s;
   }
 
-  /* ---------- annual stage: the Eclipse poster on a black ground ---------- */
+  /* ---------- annual stage: the Rewards 2026 poster on its night-blue ground ---------- */
   .eclipse {
     @apply relative min-h-dvh overflow-x-clip text-white;
-    background: radial-gradient(70% 50% at 100% 0%, rgb(255 190 0 / 0.07), transparent 70%), var(--color-void);
+    background:
+      radial-gradient(90% 42rem at 50% 0%, rgb(11 98 127 / 0.55), transparent 80%),
+      linear-gradient(var(--color-lagoon), var(--color-lagoon-deep) 120%);
   }
-  /* phone: the poster's crown (title, eclipse, trophy), folded to a band once voting starts */
+  /* phone: the top of the poster down to row --to of its 1536 (it is 1024 wide, drawn var(--w) wide):
+     title, eclipse and trophy, narrowed to the title alone once voting starts */
   .eclipse-poster {
     --w: min(100vw, 34rem);
+    --to: 828;   /* under the trophy's base, above the award boxes */
     @apply relative shrink-0 overflow-hidden;
-    height: calc(var(--w) * 0.84);
+    height: calc(var(--w) * var(--to) / 1024);
     transition: height 0.6s var(--ease-out-expo);
-    -webkit-mask-image: linear-gradient(#000 70%, transparent);
-    mask-image: linear-gradient(#000 70%, transparent);
+    -webkit-mask-image: linear-gradient(#000 calc(100% - var(--w) * 0.04), transparent);
+    mask-image: linear-gradient(#000 calc(100% - var(--w) * 0.04), transparent);
   }
-  .eclipse-poster.is-band { height: calc(var(--w) * 0.37); }
+  .eclipse-poster.is-band { --to: 388; }   /* under "REWARDS 2026" */
   .eclipse-poster img { position: absolute; top: 0; left: 50%; width: var(--w); max-width: none; height: auto; transform: translateX(-50%); }
+  /* tablet: the poster no longer spans the screen, its sides melt into the ground */
+  @media (min-width: 34rem) and (width < 64rem) {
+    .eclipse-poster img {
+      -webkit-mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+      mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+    }
+  }
   /* desktop: the whole poster stands beside the vote */
   @media (min-width: 1024px) {
     .eclipse-poster, .eclipse-poster.is-band {
       position: sticky; top: 0; height: 100dvh;
-      -webkit-mask-image: linear-gradient(to right, #000 84%, transparent);
-      mask-image: linear-gradient(to right, #000 84%, transparent);
+      -webkit-mask-image: linear-gradient(to right, #000 94%, transparent);
+      mask-image: linear-gradient(to right, #000 94%, transparent);
     }
     .eclipse-poster img { position: static; transform: none; width: auto; height: 100%; max-width: 50vw; object-fit: cover; object-position: top; }
   }
@@ -228,12 +241,12 @@
   .field-eclipse:-webkit-autofill:hover,
   .field-eclipse:-webkit-autofill:focus {
     -webkit-text-fill-color: #fff;
-    box-shadow: 0 0 0 1000px #14120c inset;
+    box-shadow: 0 0 0 1000px var(--color-lagoon-deep) inset;
     transition: background-color 9999s;
   }
   /* a nominee, drawn like the poster's award boxes: gold hairline, mark, rule, name */
   .nominee {
-    @apply flex w-full items-center gap-3.5 rounded-xl border border-gold/35 bg-[#0b0b0d] px-3.5 py-3 text-left
+    @apply flex w-full items-center gap-3.5 rounded-xl border border-gold/35 bg-lagoon-deep/80 px-3.5 py-3 text-left
            transition duration-200 ease-out-expo hover:border-gold/75 active:scale-[0.99];
   }
   .nominee[aria-checked="true"] { @apply border-momo bg-momo/10; box-shadow: inset 0 0 0 1px var(--color-momo); }
@@ -255,9 +268,9 @@
   .recap-mark { @apply grid size-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-gold/10 text-sm font-bold text-momo ring-1 ring-gold/40; }
   .nominee-dot { @apply grid size-6 shrink-0 place-items-center rounded-full border-2 border-white/30 text-void transition duration-200; }
   .nominee[aria-checked="true"] .nominee-dot { @apply border-momo bg-momo; }
-  /* the vote is in: a black disc whose corona lights up, like the poster's eclipse */
+  /* the vote is in: a dark disc whose corona lights up, like the poster's eclipse */
   .eclipse-done {
-    @apply grid size-24 place-items-center rounded-full bg-void text-momo;
+    @apply grid size-24 place-items-center rounded-full bg-lagoon-deep text-momo;
     box-shadow: 0 0 0 2px rgb(255 203 5 / 0.95), 0 6px 40px 6px rgb(255 185 0 / 0.5), 0 10px 110px 28px rgb(255 150 0 / 0.22);
     animation: corona 1.2s var(--ease-out-expo) both;
   }
