@@ -230,7 +230,7 @@ const initials = (n: string) => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('
               <input v-model="filter" type="search" class="field-eclipse py-3 pl-12 text-base" :placeholder="t('Type a name…', 'Tapez un nom…')" />
             </label>
 
-            <ul role="radiogroup" :aria-label="current.label" class="mt-5 grid gap-2" @keydown="onArrows">
+            <ul role="radiogroup" :aria-label="current.label" class="mt-5 grid grid-cols-1 gap-2" @keydown="onArrows">
               <li v-for="(o, i) in shown" :key="o.value">
                 <button type="button" role="radio" class="nominee" :data-option="o.value"
                         :aria-checked="picks[current.id] === o.value"
