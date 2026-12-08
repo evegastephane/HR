@@ -12,6 +12,7 @@ export const DEPARTMENTS = [
   'Company Secretary & Legal',
   'Channel & Commercial',
   'CEO Office (Direction Générale)',
+  'Human Resources',
 ] as const
 
 export type Department = (typeof DEPARTMENTS)[number]
@@ -29,6 +30,14 @@ for (const d of DEPARTMENTS) {
   const m = d.match(/^(.*?)\s*\((.*)\)$/)
   for (const name of m ? [d, m[1], m[2]] : [d]) ALIASES.set(key(name), d)
 }
+// other names people write in a spreadsheet
+const OTHER_NAMES: [string, Department][] = [
+  ['HR', 'Human Resources'],
+  ['RH', 'Human Resources'],
+  ['Ressources Humaines', 'Human Resources'],
+  ['Human Ressources', 'Human Resources'],
+]
+for (const [name, d] of OTHER_NAMES) ALIASES.set(key(name), d)
 
 /** The department a spreadsheet cell means, or null when it is not one of the list. */
 export const matchDepartment = (raw: string): Department | null => ALIASES.get(key(raw)) ?? null
