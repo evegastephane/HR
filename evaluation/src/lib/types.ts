@@ -143,11 +143,15 @@ export interface Backend {
   submitVote(survey: string, email: string, target: string, scores: { criterion_id: string; stars: number }[]): Promise<SubmitResult>
   /** annual survey: one pick per category (category id -> employee id or department name) */
   submitPicks(survey: string, email: string, picks: Record<string, string>): Promise<SubmitResult>
+  /** annual survey: the nominees' photos (employee id -> small JPEG data URL); people without one are left out */
+  photos(ids: string[]): Promise<Record<string, string>>
   // staff
   list<T extends TableName>(table: T): Promise<Tables[T][]>
   insert<T extends TableName>(table: T, rows: Partial<Tables[T]>[]): Promise<Tables[T][]>
   update<T extends TableName>(table: T, key: Partial<Tables[T]>, patch: Partial<Tables[T]>): Promise<void>
   remove<T extends TableName>(table: T, key: Partial<Tables[T]>): Promise<void>
+  /** set an employee's photo, or remove it with null */
+  setPhoto(employeeId: string, data: string | null): Promise<void>
   // auth
   signIn(email: string, password: string): Promise<void>
   /** first login: create the account's password (an email confirmation link is sent) */

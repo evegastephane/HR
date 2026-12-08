@@ -27,6 +27,7 @@ const ENTITY = computed<Record<string, [string, string]>>(() => ({
   employees: [t('Employee', 'Employé'), t('Employees', 'Employés')], surveys: [t('Survey', 'Sondage'), t('Surveys', 'Sondages')],
   criteria: [t('Criterion', 'Critère'), t('Criteria', 'Critères')], staff: [t('Access', 'Accès'), t('Access', 'Accès')],
   votes: [t('Vote', 'Vote'), t('Votes', 'Votes')], settings: [t('Setting', 'Paramètre'), t('Settings', 'Paramètres')],
+  photos: [t('Photo', 'Photo'), t('Photos', 'Photos')],
 }))
 const ACTION = computed<Record<string, [string, string]>>(() => ({
   insert: [t('Added', 'Ajout'), 'bg-ok-soft text-ok'], update: [t('Edited', 'Modification'), 'bg-brand-soft text-brand'], delete: [t('Deleted', 'Suppression'), 'bg-bad-soft text-bad'],

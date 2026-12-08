@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { rankAt, votesLabel, type CategoryResult } from '../../lib/annual'
 import { pl, t } from '../../lib/i18n'
+import { photoOf, usePhotos } from '../../lib/photo'
 import Avatar from './Avatar.vue'
 import SignTile from './SignTile.vue'
 
@@ -14,6 +15,7 @@ const panels = computed(() => props.results.map(r => {
   const rows = r.rows.map((x, i) => ({ ...x, rank: x.votes ? rankAt(r.rows, i) : null, share: x.votes / max }))
   return { ...r, rows: props.limit ? rows.slice(0, props.limit) : rows, more: props.limit ? Math.max(rows.length - props.limit, 0) : 0 }
 }))
+usePhotos(() => panels.value.flatMap(p => (p.pick === 'person' ? p.rows.map(r => r.value) : [])))
 </script>
 
 <template>
@@ -37,7 +39,7 @@ const panels = computed(() => props.results.map(r => {
             {{ r.rank ?? '—' }}<span class="sr-only">{{ r.rank ? '' : t('no vote yet', 'pas encore de vote') }}</span>
           </span>
           <SignTile v-if="p.pick === 'department'" icon="building" tone="soft" />
-          <Avatar v-else :name="r.label" size="sm" />
+          <Avatar v-else :name="r.label" :photo="photoOf(r.value)" size="sm" />
           <span class="min-w-0 flex-1 leading-tight">
             <RouterLink v-if="r.employeeId" :to="`/admin/employes/${r.employeeId}`" class="block truncate font-semibold hover:text-brand hover:underline">{{ r.label }}</RouterLink>
             <span v-else class="block truncate font-semibold">{{ r.label }}</span>

@@ -23,6 +23,16 @@ service cloud.firestore {
     match /survey_exclusions/{id} { allow read: if true; allow write: if isStaff(); }
     // sondage annuel : personnes ou départements nommés par catégorie (affichés aux votants)
     match /nominees/{id}          { allow read: if true; allow write: if isStaff(); }
+    // photo d'un nommé (petit JPEG en data URL) : lisible une par une par les votants, jamais listable
+    match /photos/{id} {
+      allow get: if true;
+      allow list, delete: if isStaff();
+      allow create, update: if isStaff()
+        && request.resource.data.keys().hasOnly(['data', 'updated_at'])
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 300000
+        && request.resource.data.data.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+');
+    }
     match /settings/{key}         { allow read: if isStaff(); allow write: if isIT(); }
     match /audit_log/{id}         { allow read: if isIT(); allow create: if isStaff(); }
 

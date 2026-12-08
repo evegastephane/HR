@@ -3,6 +3,7 @@
 //   voters/{email}      -> { employee_id, name, active }   (get by exact email only, never listed)
 //   directory/{id}      -> { name, department, active }    (public colleague search, no emails)
 //   ballots/{survey_voter} -> marker that someone voted     (public get, no content)
+//   photos/{employee id} -> { data, updated_at }            (nominee photo, public get, never listed)
 // Votes keep their scores in a `scores` map; the `scores` table is derived from it.
 // Security lives in firebase/firestore.rules.
 import { initializeApp } from 'firebase/app'
@@ -13,7 +14,7 @@ import {
   sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updatePassword,
 } from 'firebase/auth'
 import {
-  collection, doc, getDoc, getDocs, getFirestore, query, setDoc, where, writeBatch,
+  collection, deleteDoc, doc, getDoc, getDocs, getFirestore, query, setDoc, where, writeBatch,
   type DocumentReference,
 } from 'firebase/firestore'
 import { surveyStatus } from './status'
@@ -74,7 +75,7 @@ export function firebaseBackend(config: FirebaseConfig): Backend {
     return !snap.empty
   }
 
-  async function log(action: string, entity: TableName, details: any) {
+  async function log(action: string, entity: TableName | 'photos', details: any) {
     if (entity === 'scores' || entity === 'survey_exclusions' || entity === 'nominees') return
     try {
       await setDoc(doc(col('audit_log')), { actor: auth.currentUser?.email ?? null, action, entity, details: JSON.parse(JSON.stringify(details ?? null)), at: now() })
@@ -175,6 +176,11 @@ export function firebaseBackend(config: FirebaseConfig): Backend {
         }
         throw friendly(e)
       }
+    },
+
+    async photos(ids) {
+      const snaps = await Promise.all(ids.map(id => getDoc(ref('photos', id)).catch(() => null)))
+      return Object.fromEntries(snaps.flatMap(d => (d?.exists() && typeof d.data().data === 'string' ? [[d.id, d.data().data as string]] : [])))
     },
 
     async submitVote(survey, email, target, scores) {
@@ -306,6 +312,8 @@ export function firebaseBackend(config: FirebaseConfig): Backend {
             refs.push(...ex.docs.map(d => d.ref))
             const nom = await getDocs(query(col('nominees'), where('value', '==', h.data.id)))
             refs.push(...nom.docs.map(d => d.ref))
+            // rules published before photos existed refuse even the read: then there is no photo to delete
+            try { if ((await getDoc(ref('photos', h.data.id))).exists()) refs.push(ref('photos', h.data.id)) } catch { /* none */ }
           }
           // batches hold 500 writes
           for (let i = 0; i < refs.length; i += 450) {
@@ -316,6 +324,15 @@ export function firebaseBackend(config: FirebaseConfig): Backend {
           log('delete', table, h.data)
         }
         if (table === 'employees') directoryCache = null
+      } catch (e) { throw friendly(e) }
+    },
+
+    async setPhoto(id, data) {
+      try {
+        if (data) await setDoc(ref('photos', id), { data, updated_at: now() })
+        else await deleteDoc(ref('photos', id))
+        const e = await getDoc(ref('employees', id))
+        log(data ? 'update' : 'delete', 'photos', { employee_id: id, name: e.data()?.name ?? id })
       } catch (e) { throw friendly(e) }
     },
 

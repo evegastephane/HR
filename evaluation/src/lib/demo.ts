@@ -7,6 +7,11 @@ import { isAnnual, picksValid, publicCategories } from './annual'
 
 const KEY = 'hrday-demo-v1'
 const SESSION = 'hrday-demo-session'
+// nominee photos live apart from the tables: employee id -> data URL
+const PHOTOS = 'hrday-demo-photos'
+const readPhotos = (): Record<string, string> => {
+  try { return JSON.parse(localStorage.getItem(PHOTOS) ?? '{}') } catch { return {} }
+}
 
 type DB = { [K in TableName]: Tables[K][] }
 
@@ -150,6 +155,23 @@ export function demoBackend(): Backend {
       return { ok: true }
     },
 
+    async photos(ids) {
+      const all = readPhotos()
+      return Object.fromEntries(ids.filter(id => all[id]).map(id => [id, all[id]]))
+    },
+    async setPhoto(id, data) {
+      const all = readPhotos()
+      if (data) all[id] = data
+      else delete all[id]
+      try {
+        localStorage.setItem(PHOTOS, JSON.stringify(all))
+      } catch {
+        throw new Error(t('The browser storage is full: remove a photo first.', 'Le stockage du navigateur est plein : retirez d’abord une photo.'))
+      }
+      log(data ? 'update' : 'delete', 'photos', { employee_id: id, name: db.employees.find(e => e.id === id)?.name ?? id })
+      save()
+    },
+
     async list(table) {
       db = load()
       return structuredClone(db[table]) as any
@@ -207,6 +229,8 @@ export function demoBackend(): Backend {
           db.nominees = db.nominees.filter(n => n.criterion_id !== r.id)
         }
         if (table === 'employees') {
+          const photos = readPhotos()
+          if (photos[r.id]) { delete photos[r.id]; localStorage.setItem(PHOTOS, JSON.stringify(photos)) }
           db.nominees = db.nominees.filter(n => n.value !== r.id)
           const v = new Set(db.votes.filter(x => x.voter_employee_id === r.id || x.target_employee_id === r.id).map(x => x.id))
           db.votes = db.votes.filter(x => !v.has(x.id))
@@ -253,4 +277,5 @@ export function demoBackend(): Backend {
 
 export function resetDemo() {
   localStorage.removeItem(KEY)
+  localStorage.removeItem(PHOTOS)
 }

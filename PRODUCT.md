@@ -27,6 +27,7 @@ Les RH importent la liste des employés (nom, email, département, tous obligato
 - Vote nominatif : les RH voient qui a voté pour qui.
 - Score trimestriel = total des points cumulés, pas de moyenne. Égalité : d'abord les points, puis le nombre de votants.
 - Le sondage se ferme seul à l'heure prévue ; « Terminer le vote » le ferme avant. Une fois publié, seule l'heure de clôture reste modifiable.
+- Sondage annuel : le RH peut mettre une photo à chaque nommé (étape « Nommés » ou page du sondage, modifiable même après les premiers votes) ; le votant la voit à côté du nom. Photo rattachée à l'employé, réutilisée d'un sondage à l'autre, stockée dans Firestore (pas de Cloud Storage, coût zéro).
 - Relance = simple liste des non-votants, sans envoi automatique.
 - Interface en anglais par défaut, bascule français.
 - Coût zéro : offres gratuites Vercel et Firebase.
