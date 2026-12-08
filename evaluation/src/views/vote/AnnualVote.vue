@@ -2,6 +2,7 @@
 import { computed, nextTick, ref } from 'vue'
 import { api } from '../../lib/api'
 import { optionsFor } from '../../lib/annual'
+import { photoOf, usePhotos } from '../../lib/photo'
 import { fmtDate } from '../../lib/status'
 import { t } from '../../lib/i18n'
 import type { PublicCriterion, PublicOption, PublicSurvey } from '../../lib/types'
@@ -43,6 +44,12 @@ const firstName = computed(() => voter.value?.name.split(' ')[0] ?? '')
 const hero = computed(() => !!props.error || step.value === 'email' || step.value === 'done')
 const missing = computed(() => steps.value.some(c => !picks.value[c.id]))
 const labelOf = (c: PublicCriterion, value: string) => c.options?.find(o => o.value === value)?.label ?? '—'
+
+// nominees' photos load while the voter types their email
+usePhotos(() => props.survey.criteria.filter(c => c.pick === 'person').flatMap(c => (c.options ?? []).map(o => o.value)))
+// one photo in a category turns its nominees into cards, one under the other, with a big square photo (initials for those without)
+const withPhotos = computed(() => current.value?.pick === 'person' && options.value.some(o => photoOf(o.value)))
+const recapPhotos = computed(() => steps.value.some(c => c.pick === 'person' && photoOf(picks.value[c.id])))
 
 function go(next: Step, back = false) {
   dir.value = back ? 'back' : 'fwd'
@@ -230,22 +237,32 @@ const initials = (n: string) => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('
               <input v-model="filter" type="search" class="field-eclipse py-3 pl-12 text-base" :placeholder="t('Type a name…', 'Tapez un nom…')" />
             </label>
 
-            <ul role="radiogroup" :aria-label="current.label" class="mt-5 grid grid-cols-1 gap-2" @keydown="onArrows">
+            <ul role="radiogroup" :aria-label="current.label" class="mt-5 grid grid-cols-1" :class="withPhotos ? 'gap-4 sm:max-w-md' : 'gap-2'" @keydown="onArrows">
               <li v-for="(o, i) in shown" :key="o.value">
-                <button type="button" role="radio" class="nominee" :data-option="o.value"
+                <button type="button" role="radio" class="nominee" :class="withPhotos && 'is-card'" :data-option="o.value"
                         :aria-checked="picks[current.id] === o.value"
                         :tabindex="picks[current.id] ? (picks[current.id] === o.value ? 0 : -1) : i === 0 ? 0 : -1"
                         :data-autofocus="(picks[current.id] ? picks[current.id] === o.value : i === 0) || undefined"
                         @click="choose(o)">
-                  <span class="nominee-mark">
-                    <Icon v-if="current.pick === 'department'" name="building" :size="20" />
-                    <template v-else>{{ initials(o.label) }}</template>
-                  </span>
-                  <span class="min-w-0 flex-1 leading-tight">
-                    <span class="block truncate text-[1.05rem] font-bold">{{ o.label }}</span>
-                    <span v-if="o.sub" class="mt-0.5 block truncate text-sm text-white/65">{{ o.sub }}</span>
-                  </span>
-                  <span class="nominee-dot" aria-hidden="true"><Icon v-if="picks[current.id] === o.value" name="check" :size="14" /></span>
+                  <template v-if="withPhotos">
+                    <img v-if="photoOf(o.value)" :src="photoOf(o.value)!" alt="" class="nominee-card-photo" />
+                    <span v-else class="nominee-card-photo nominee-card-initials" aria-hidden="true">{{ initials(o.label) }}</span>
+                    <span class="nominee-card-body">
+                      <span class="block truncate text-xl font-bold leading-tight">{{ o.label }}</span>
+                      <span v-if="o.sub" class="mt-1 block truncate text-base text-white/65">{{ o.sub }}</span>
+                    </span>
+                  </template>
+                  <template v-else>
+                    <span class="nominee-mark">
+                      <Icon v-if="current.pick === 'department'" name="building" :size="20" />
+                      <template v-else>{{ initials(o.label) }}</template>
+                    </span>
+                    <span class="min-w-0 flex-1 leading-tight">
+                      <span class="block truncate text-[1.05rem] font-bold">{{ o.label }}</span>
+                      <span v-if="o.sub" class="mt-0.5 block truncate text-sm text-white/65">{{ o.sub }}</span>
+                    </span>
+                  </template>
+                  <span class="nominee-dot" aria-hidden="true"><Icon v-if="picks[current.id] === o.value" name="check" :size="withPhotos ? 18 : 14" /></span>
                 </button>
               </li>
               <li v-if="!shown.length" class="px-3 py-6 text-center text-white/65">{{ t('No nominee matches “{q}”.', 'Aucun nommé ne correspond à « {q} ».', { q: filter.trim() }) }}</li>
@@ -264,6 +281,11 @@ const initials = (n: string) => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('
             <h1 class="eclipse-title text-[2.4rem] sm:text-5xl">{{ t('Your', 'Vos') }} <span class="text-momo">{{ t('champions', 'champions') }}</span></h1>
             <dl class="mt-6 divide-y divide-gold/25 border-y border-gold/25">
               <div v-for="(c, i) in steps" :key="c.id" class="flex items-center gap-3 py-3">
+                <span v-if="recapPhotos" class="recap-mark" aria-hidden="true">
+                  <Icon v-if="c.pick === 'department'" name="building" :size="18" />
+                  <img v-else-if="photoOf(picks[c.id])" :src="photoOf(picks[c.id])!" alt="" class="size-full object-cover" />
+                  <template v-else>{{ initials(labelOf(c, picks[c.id])) }}</template>
+                </span>
                 <div class="min-w-0 flex-1">
                   <dt class="eclipse-serif truncate text-sm text-gold">{{ c.label }}</dt>
                   <dd class="mt-0.5 truncate text-[1.05rem] font-bold">{{ picks[c.id] ? labelOf(c, picks[c.id]) : '—' }}</dd>

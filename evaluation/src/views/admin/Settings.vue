@@ -129,6 +129,7 @@ const COLLECTIONS = computed(() => [
   ['employees', t('Staff list: name, email, department, can vote.', 'Personnel : nom, email, département, peut voter.')],
   ['surveys · criteria', t('Surveys, their dates and their criteria (or award categories).', 'Sondages, leurs dates et leurs critères (ou catégories de prix).')],
   ['nominees', t('Who HR nominated in each category of an annual survey.', 'Les nommés du RH dans chaque catégorie d’un sondage annuel.')],
+  ['photos', t('Nominee photos (small JPEG), read one by one by voters, never listed.', 'Photos des nommés (petit JPEG), lues une par une par les votants, jamais listées.')],
   ['survey_exclusions', t('People who cannot be voted for in a survey.', 'Personnes qui ne peuvent pas être votées dans un sondage.')],
   ['votes', t('One document per voter and survey, with the scores or the annual choices. Staff only.', 'Un document par votant et par sondage, avec les notes ou les choix annuels. Réservé au personnel.')],
   ['ballots', t('Public “has voted” marker, without content: blocks a second vote.', 'Marqueur public « a voté », sans contenu : bloque un second vote.')],

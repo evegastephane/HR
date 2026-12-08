@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { AnimatePresence, motion } from 'motion-v'
 import { api, loadSnapshot, type Snapshot } from '../../lib/api'
 import { MAX_CATEGORIES, MIN_NOMINEES, POSTER_CATEGORIES, isAnnual, pickOf } from '../../lib/annual'
+import { photoBusy, photoOf, pickPhoto, usePhotos } from '../../lib/photo'
 import { fmtDate } from '../../lib/status'
 import { toast } from '../../lib/toast'
 import type { PickKind, SurveyKind } from '../../lib/types'
@@ -228,6 +229,8 @@ const nomError = computed(() => {
   return i < 0 ? '' : t('“{c}” needs at least {n} nominees.', '« {c} » a besoin d’au moins {n} nommés.', { c: categories.value[i].label, n: MIN_NOMINEES })
 })
 const nomineeNames = (c: Cat) => validNominees(c).map(v => (c.pick === 'department' ? v : names.value.get(v) ?? '—'))
+// nominated people can get a photo, saved at once on the person (not on the survey)
+usePhotos(() => categories.value.filter(c => c.pick === 'person').flatMap(c => c.nominees))
 
 // ---------- navigation
 const canNext = computed(() => annual.value
@@ -510,17 +513,35 @@ async function save() {
                 <button type="button" class="btn-ghost" @click="nominateAll(true)">{{ t('Tick all', 'Tout cocher') }}</button>
                 <button type="button" class="btn-ghost" @click="nominateAll(false)">{{ t('Untick all', 'Tout décocher') }}</button>
               </div>
+              <p v-if="cat.pick === 'person'" class="hint mt-2 flex items-start gap-1.5">
+                <Icon name="camera" :size="14" class="mt-px shrink-0 text-brand" />
+                {{ t('Add a photo to each nominee: voters see it next to the name. It is saved at once and kept for the next surveys.', 'Ajoutez une photo à chaque nommé : les votants la voient à côté du nom. Elle est enregistrée tout de suite et resservira aux prochains sondages.') }}
+              </p>
 
               <ul class="-mx-4 -mb-4 mt-3 grid max-h-[24rem] overflow-y-auto border-t border-line sm:-mx-5 sm:-mb-5 sm:grid-cols-2">
-                <li v-for="o in nomineeChoices" :key="o.value">
-                  <label class="flex cursor-pointer items-center gap-3 px-4 py-2 transition-colors duration-150 hover:bg-subtle sm:px-5">
+                <li v-for="o in nomineeChoices" :key="o.value" class="flex items-center transition-colors duration-150 hover:bg-subtle">
+                  <label class="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-2 pl-4 sm:pl-5"
+                         :class="cat.pick === 'person' && cat.nominees.includes(o.value) ? 'pr-2' : 'pr-4 sm:pr-5'">
                     <input type="checkbox" class="check" :checked="cat.nominees.includes(o.value)" @change="nominate(o.value, ($event.target as HTMLInputElement).checked)" />
                     <span class="min-w-0 flex-1 leading-tight">
                       <span class="block truncate font-semibold">{{ o.label }}</span>
                       <span class="block truncate text-meta text-muted">{{ o.sub }}</span>
                     </span>
-                    <span v-if="cat.nominees.includes(o.value)" class="pill shrink-0 bg-brand-soft text-brand-deep">{{ t('Nominated', 'Nommé') }}</span>
+                    <span v-if="cat.pick === 'department' && cat.nominees.includes(o.value)" class="pill shrink-0 bg-brand-soft text-brand-deep">{{ t('Nominated', 'Nommé') }}</span>
                   </label>
+                  <!-- a nominated person: their photo, or a slot to add one -->
+                  <button v-if="cat.pick === 'person' && cat.nominees.includes(o.value)" type="button" :disabled="photoBusy.has(o.value)"
+                          class="relative mr-4 grid shrink-0 place-items-center rounded-md transition-colors duration-150 sm:mr-5"
+                          :class="photoOf(o.value) ? 'size-9 ring-1 ring-line hover:ring-brand' : 'h-8 grid-flow-col gap-1.5 border border-dashed border-field px-2 text-meta font-semibold text-muted hover:border-brand hover:text-brand'"
+                          :aria-label="photoOf(o.value) ? t('Change the photo of {n}', 'Changer la photo de {n}', { n: o.label }) : t('Add a photo of {n}', 'Ajouter une photo de {n}', { n: o.label })"
+                          :title="photoOf(o.value) ? t('Change the photo', 'Changer la photo') : undefined"
+                          @click="pickPhoto(o.value)">
+                    <img v-if="photoOf(o.value)" :src="photoOf(o.value)!" alt="" class="size-full rounded-md object-cover" />
+                    <template v-else><Icon name="camera" :size="14" />{{ t('Photo', 'Photo') }}</template>
+                    <span v-if="photoBusy.has(o.value)" class="absolute inset-0 grid place-items-center rounded-md bg-white/80">
+                      <span class="size-4 animate-spin rounded-full border-2 border-brand/25 border-t-brand" />
+                    </span>
+                  </button>
                 </li>
                 <li v-if="!nomineeChoices.length" class="col-span-full px-3 py-6 text-center text-muted">
                   {{ cat.pick === 'department'

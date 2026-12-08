@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api, pts, ranking, voteLink } from '../../lib/api'
 import { annualResults, isAnnual } from '../../lib/annual'
+import { photoBusy, photoOf, pickPhoto, removePhoto, usePhotos } from '../../lib/photo'
 import { fmtDate, surveyStatus } from '../../lib/status'
 import { attempt, toast } from '../../lib/toast'
 import { useSnapshot } from '../../lib/useSnapshot'
@@ -36,6 +37,22 @@ const pct = computed(() => (actives.value.length ? Math.round((votes.value.lengt
 const annual = computed(() => isAnnual(survey.value))
 const results = computed(() => (annual.value ? annualResults(data.value, props.id) : []))
 const nominated = computed(() => results.value.reduce((a, r) => a + r.rows.length, 0))
+// every nominated person once, with their categories, to give them a photo (still possible once votes are in)
+const people = computed(() => {
+  const cats = new Map<string, { id: string; name: string; cats: string[] }>()
+  for (const r of results.value) {
+    if (r.pick !== 'person') continue
+    for (const row of r.rows) {
+      if (!row.employeeId) continue
+      const p = cats.get(row.employeeId) ?? { id: row.employeeId, name: row.label, cats: [] }
+      p.cats.push(r.category.label)
+      cats.set(row.employeeId, p)
+    }
+  }
+  return [...cats.values()].sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+})
+usePhotos(() => people.value.map(p => p.id))
+const withPhoto = computed(() => people.value.filter(p => photoOf(p.id)).length)
 
 const stats = computed<Stat[]>(() => {
   const s = survey.value!
@@ -159,6 +176,44 @@ async function del() {
         </div>
         <AnnualResults v-if="results.length" class="mt-3" :results="results" :limit="5" />
         <p v-else class="panel mt-3 px-4 py-10 text-center text-body text-muted">{{ t('This survey has no category yet.', 'Ce sondage n’a pas encore de catégorie.') }}</p>
+
+        <section v-if="people.length" class="panel mt-4 overflow-hidden">
+          <div class="panel-head">
+            <div class="min-w-0 leading-tight">
+              <h2 class="h-sec">{{ t('Nominee photos', 'Photos des nommés') }}</h2>
+              <p class="text-meta text-muted">{{ t('Voters see them next to the names. They can be changed at any time.', 'Les votants les voient à côté des noms. Modifiables à tout moment.') }}</p>
+            </div>
+            <span class="fig shrink-0 text-meta" :class="withPhoto === people.length ? 'font-semibold text-ok' : 'text-muted'">
+              {{ t('{a} of {b} with a photo', '{a} sur {b} avec photo', { a: withPhoto, b: people.length }) }}
+            </span>
+          </div>
+          <ul class="grid py-1.5 sm:grid-cols-2">
+            <li v-for="p in people" :key="p.id" class="flex items-center gap-3 px-4 py-1.5">
+              <button type="button" class="relative shrink-0 rounded-lg" :disabled="photoBusy.has(p.id)"
+                      :aria-label="photoOf(p.id) ? t('Change the photo of {n}', 'Changer la photo de {n}', { n: p.name }) : t('Add a photo of {n}', 'Ajouter une photo de {n}', { n: p.name })"
+                      @click="pickPhoto(p.id)">
+                <Avatar :name="p.name" :photo="photoOf(p.id)" size="xl" />
+                <span class="absolute -bottom-1 -right-1 grid size-5 place-items-center rounded-full bg-white text-brand shadow-sm ring-1 ring-line"><Icon name="camera" :size="12" /></span>
+                <span v-if="photoBusy.has(p.id)" class="absolute inset-0 grid place-items-center rounded-lg bg-white/80">
+                  <span class="size-4 animate-spin rounded-full border-2 border-brand/25 border-t-brand" />
+                </span>
+              </button>
+              <span class="min-w-0 flex-1 leading-tight">
+                <RouterLink :to="`/admin/employes/${p.id}`" class="block truncate font-semibold hover:text-brand hover:underline">{{ p.name }}</RouterLink>
+                <span class="block truncate text-meta text-muted">{{ p.cats.join(' · ') }}</span>
+              </span>
+              <ConfirmAction v-if="photoOf(p.id)" :title="t('Remove this photo?', 'Retirer cette photo ?')"
+                             :text="t('Voters will see the initials of {n} instead.', 'Les votants verront les initiales de {n} à la place.', { n: p.name })"
+                             :confirm-label="t('Remove', 'Retirer')" @confirm="removePhoto(p.id)">
+                <template #default="{ ask, open }">
+                  <button type="button" class="btn-icon hover:bg-bad-soft hover:text-bad" :disabled="photoBusy.has(p.id)" :aria-expanded="open"
+                          :aria-label="t('Remove the photo of {n}', 'Retirer la photo de {n}', { n: p.name })" :title="t('Remove the photo', 'Retirer la photo')" @click="ask"><Icon name="trash" :size="16" /></button>
+                </template>
+              </ConfirmAction>
+              <button v-else type="button" class="btn-quiet h-8 shrink-0" :disabled="photoBusy.has(p.id)" @click="pickPhoto(p.id)"><Icon name="camera" :size="15" />{{ t('Add', 'Ajouter') }}</button>
+            </li>
+          </ul>
+        </section>
       </template>
 
       <div v-else class="mt-4 grid items-start gap-4 lg:grid-cols-2">

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-const props = withDefaults(defineProps<{ name: string; size?: 'xs' | 'sm' | 'md' | 'lg' }>(), { size: 'md' })
+// a photo, when the person has one (annual nominees), replaces the initials
+const props = withDefaults(defineProps<{ name: string; size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'; photo?: string | null }>(), { size: 'md', photo: null })
 
 // four cool tints from the MoMo blue, picked from the name so a person keeps their colour everywhere
 const TINTS = [
@@ -21,9 +22,11 @@ const SIZE = {
   sm: 'size-7 rounded-[5px] text-[11px]',
   md: 'size-8 rounded-md text-meta',
   lg: 'size-11 rounded-md text-sec',
+  xl: 'size-14 rounded-lg text-sec',
 }
 </script>
 
 <template>
-  <span class="inline-grid shrink-0 place-items-center font-bold" :class="[tint, SIZE[size]]" aria-hidden="true">{{ initials }}</span>
+  <img v-if="photo" :src="photo" alt="" class="shrink-0 bg-subtle object-cover" :class="SIZE[size]" />
+  <span v-else class="inline-grid shrink-0 place-items-center font-bold" :class="[tint, SIZE[size]]" aria-hidden="true">{{ initials }}</span>
 </template>

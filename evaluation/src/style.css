@@ -241,6 +241,18 @@
     @apply grid size-11 shrink-0 place-items-center border-r border-gold/45 pr-3.5 text-sm font-bold text-momo;
     box-sizing: content-box;
   }
+  /* with photos, a nominee is a card: the big square photo (or the initials), a gold rule, the name */
+  .nominee.is-card { @apply relative h-full flex-col items-stretch gap-0 overflow-hidden rounded-md p-0; }
+  .nominee.is-card::after {
+    content: ''; @apply pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-200;
+    box-shadow: inset 0 0 0 2px var(--color-momo);
+  }
+  .nominee.is-card[aria-checked="true"]::after { @apply opacity-100; }
+  .nominee-card-photo { @apply block aspect-square w-full object-cover; }
+  .nominee-card-initials { @apply grid place-items-center bg-gold/10 text-6xl font-bold text-momo; }
+  .nominee-card-body { @apply block flex-1 border-t border-gold/45 px-4 py-3.5; }
+  .nominee.is-card .nominee-dot { @apply absolute right-3 top-3 size-8 border-white/80 bg-black/45; }
+  .recap-mark { @apply grid size-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-gold/10 text-sm font-bold text-momo ring-1 ring-gold/40; }
   .nominee-dot { @apply grid size-6 shrink-0 place-items-center rounded-full border-2 border-white/30 text-void transition duration-200; }
   .nominee[aria-checked="true"] .nominee-dot { @apply border-momo bg-momo; }
   /* the vote is in: a black disc whose corona lights up, like the poster's eclipse */
