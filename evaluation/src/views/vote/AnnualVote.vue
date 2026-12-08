@@ -9,7 +9,7 @@ import type { PublicCriterion, PublicOption, PublicSurvey } from '../../lib/type
 import Icon from '../../components/Icon.vue'
 import LangToggle from '../../components/LangToggle.vue'
 
-// The annual vote: the MMC End of Year Rewards poster ("Eclipse") is the stage.
+// The annual vote: the MMC End of Year Rewards 2026 poster (an eclipse on night blue) is the stage.
 // One screen per category, one choice per screen, then a summary.
 const props = defineProps<{ survey: PublicSurvey; error?: string }>()
 
@@ -153,10 +153,10 @@ const initials = (n: string) => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('
 <template>
   <main class="eclipse" @keydown.enter="onEnter">
     <div class="relative z-10 flex min-h-dvh flex-col lg:grid lg:grid-cols-[auto_minmax(0,1fr)]">
-      <!-- the poster: whole on a desktop, its crown on a phone, folded to a band once voting starts -->
+      <!-- the poster: whole on a desktop, its title and trophy on a phone, folded to the title once voting starts -->
       <figure class="eclipse-poster" :class="!hero && 'is-band'">
-        <img src="/img/eclipse.webp" width="1024" height="1536" fetchpriority="high"
-             :alt="t('MMC End of Year Rewards 2026, Eclipse: recognizing the stars behind our success. MoMo from MTN.', 'MMC End of Year Rewards 2026, Eclipse : saluer les étoiles derrière notre réussite. MoMo from MTN.')" />
+        <img src="/img/rewards-2026.webp" width="1024" height="1536" fetchpriority="high"
+             :alt="t('MMC End of Year Rewards 2026: recognizing the stars behind our success. One MTN Champion, Human First Ambassador, Employee of the Year, Team Excellence. Vote for your champions. MoMo from MTN.', 'MMC End of Year Rewards 2026 : saluer les étoiles derrière notre réussite. One MTN Champion, Human First Ambassador, Employee of the Year, Team Excellence. Votez pour vos champions. MoMo from MTN.')" />
       </figure>
 
       <section class="relative mx-auto flex w-full max-w-xl flex-1 flex-col px-5 pb-8 pt-4 sm:px-8 lg:min-h-dvh lg:max-w-[38rem] lg:justify-center lg:py-14">
